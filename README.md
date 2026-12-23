@@ -1,11 +1,20 @@
 # Kiln
 
-**Code, refined until green.**
+<p align="center">
+  <strong>Code, refined until green.</strong>
+</p>
 
-Kiln is a purpose-built visualization and control system for AI Software Factories.  
+<p align="center">
+  <a href="https://github.com/yky32/Kiln/stargazers"><img src="https://img.shields.io/github/stars/yky32/Kiln?style=flat-square" alt="Stars"></a>
+  <a href="https://github.com/yky32/Kiln/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue?style=flat-square" alt="License"></a>
+  <a href="https://github.com/yky32/Kiln"><img src="https://img.shields.io/badge/status-early%20stage-orange?style=flat-square" alt="Status"></a>
+</p>
+
+Kiln is a purpose-built **visualization and control system** for AI Software Factories.
+
 It combines factory-style delivery loops with **harness engineering** — the practice of constraining, guiding, and safely directing AI agents.
 
-It replaces traditional project trackers (like Jira) with a system designed around agent roles, review loops, isolation, and human final approval.
+Kiln replaces traditional project trackers (like Jira) with a system designed around agent roles, review loops, isolation, and human final approval.
 
 ## What is Kiln?
 
@@ -17,7 +26,7 @@ Instead of generic tickets and statuses, every piece of work moves through a cle
 Building → CI Checks → AI Review → Agent Fixes → (repeat) → Green → Human Merge
 ```
 
-The goal is simple: **nothing ships until the loop is green**, every step is visible, and agents stay within defined boundaries.
+**Nothing ships until the loop is green.** Every step is visible. Agents stay within defined boundaries.
 
 ## Harness Engineering
 
@@ -70,6 +79,12 @@ It keeps the factory fast while keeping humans in control of what actually gets 
 Early stage.  
 Currently being built as a lightweight replacement for Jira, focused first on the PR Review Loop and basic harness visibility.
 
+## Contributing
+
+This project is in early development. Issues and discussions are welcome.
+
 ---
 
-*Kiln — refined until green.*
+<p align="center">
+  <em>Kiln — refined until green.</em>
+</p>
