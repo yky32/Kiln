@@ -27,9 +27,18 @@ Early system architecture for Kiln.
 - Built with Next.js + Tailwind + shadcn
 
 ### Loop Engine
-- Tracks state transitions (Building → CI → Review → Fixes → Green)
-- Increments loop count
+- Tracks state transitions (Building → CI → Review → Green → Merged)
+- Increments loop count and records `fixReason` on every loop-back
 - Requires evidence before advancing
+- Computes `green` from evidence — never from a role action
+
+### GitHub Ingestion (v1)
+- Webhooks from GitHub are the input that drives transitions
+- Pull request opened / synchronize → Building → CI
+- Check run completed → CI pass/fail
+- Review submitted → Review approve / changes
+- Pull request merged → Merged (or `merged_out_of_band` if Kiln did not observe green first)
+- GitHub is the source of truth; the Loop Engine is a projection (see ADR-006)
 
 ### Role Gate
 - Enforces what each role can do

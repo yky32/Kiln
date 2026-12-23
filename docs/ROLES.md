@@ -48,14 +48,17 @@ Final decision maker.
 **Cannot:**
 - Be bypassed for merge
 - Be required to write every line of code
+- Mark an item green by hand (green is computed from evidence, not declared)
 
 ## Summary
 
-| Action                    | Builder | QA | Human |
-|---------------------------|---------|----|-------|
-| Write / edit code         | Yes     | No | Yes   |
-| Request changes           | No      | Yes| Yes   |
-| Mark green                | No      | No | Yes   |
-| Merge                     | No      | No | Yes   |
-| Approve high-risk action  | No      | No | Yes   |
-| Change harness config     | No      | No | Yes   |
+| Action                    | Builder | QA | Human | System |
+|---------------------------|---------|----|-------|--------|
+| Write / edit code         | Yes     | No | Yes   | No     |
+| Request changes           | No      | Yes| Yes   | No     |
+| Reach green               | —       | —  | —     | Automatic (evidence-based) |
+| Merge                     | No      | No | Yes   | No     |
+| Approve high-risk action  | No      | No | Yes   | No     |
+| Change harness config     | No      | No | Yes   | No     |
+
+**Green is not a role action.** No one marks a work item green. The system computes it when CI passes, review approves, blockers are clear, and the diff is in scope (see LOOP.md and ADR-005). Humans decide what happens *after* green — the merge.
