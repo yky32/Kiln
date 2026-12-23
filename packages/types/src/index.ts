@@ -88,7 +88,7 @@ export type KilnEvent =
 
 // ─── Evidence ────────────────────────────────────────────────────────────────
 
-export type EvidenceType = "ci" | "review" | "test" | "diff" | "journey";
+export type EvidenceType = "ci" | "review" | "test" | "diff" | "journey" | "tool";
 
 export type Evidence = {
   id: string;
