@@ -50,6 +50,12 @@ Early system architecture for Kiln.
 - Logs approvals and rejections
 - Required for merge and destructive operations
 
+### Green Aging
+- Tracks how long each item has sat in `green` waiting for a human merge
+- The board shows age per item and flags the oldest
+- A factory with items aging in green is waiting on a person, not on an agent — this is the one number a human on the dashboard can act on immediately
+- v1: display only. v2: notify after a configurable threshold (default 24h). Never auto-merge to clear the queue — that is a non-goal
+
 ### Data Store
 - Work items, events, evidence, approvals
 - Start with simple persistence; evolve to PostgreSQL

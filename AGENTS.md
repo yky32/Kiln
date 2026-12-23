@@ -10,11 +10,10 @@ Core idea: Factory-style delivery loops + harness engineering (constraints, isol
 
 ## Current Status
 
-- Early stage
-- Docs and branding exist
-- Frontend scaffold exists in `web/`
+- v0 complete: dashboard with real factory metrics (mock data, labelled as mock)
 - Design system locked: **Glassmorphism**
-- Focus: PR Review Loop visualization + basic harness controls
+- Docs reviewed and consistent: five-state loop (ADR-005), GitHub as source of truth (ADR-006), metrics defined
+- **Focus: v1 — GitHub webhook ingestion** so loop state derives from real PRs
 
 ## Design System (locked)
 
@@ -65,13 +64,11 @@ Core idea: Factory-style delivery loops + harness engineering (constraints, isol
 - Feature branches
 - Keep Glassmorphism tokens consistent
 
-## First Tasks (suggested order)
+## Roadmap
 
-1. Continue from existing `web/` scaffold
-2. Expand dashboard: sidebar, evidence panel, role-based actions
-3. Add more realistic mock data
-4. Implement role-based action visibility (UI only first)
-5. Add basic status indicators and loop transitions
+Canonical roadmap is `docs/ROADMAP.md` (v0 visualization → v1 control surface → v2 agent integration → v3 factory). Do not duplicate it here — update ROADMAP.md and this file stays a pointer.
+
+**Current focus: v0 → v1.** The dashboard exists with mock data. The next real step is GitHub ingestion (ARCHITECTURE.md → GitHub Ingestion) so loop state is derived from real pull requests instead of mock values.
 
 ## Important Files
 
