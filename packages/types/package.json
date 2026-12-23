@@ -1,0 +1,20 @@
+{
+  "name": "@kiln/types",
+  "version": "0.1.0",
+  "description": "Shared contract for kiln-core, kiln-agent, and web. Mirrors docs/DATA_MODEL.md.",
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "files": ["src"],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/yky32/kiln"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.5.0"
+  }
+}
