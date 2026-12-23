@@ -38,7 +38,7 @@ Every piece of work moves through a clear **factory loop**, under a harness that
 
 - **Builder** — Writes and revises code (usually an AI agent)
 - **QA / Reviewer** — Reviews quality, patterns, and risks. First pass is AI; a human reviews when the item escalates.
-- **Human** — Final decision maker. Only humans can merge or approve high-risk actions.
+- **Human** — Final decision maker. Only humans can merge or approve high-risk actions. During a build, humans decide **decision cards** — structured questions with 2–4 options raised by the builder or reviewer when the spec is ambiguous. Asked questions, not diffs.
 
 ## Harness Engineering
 

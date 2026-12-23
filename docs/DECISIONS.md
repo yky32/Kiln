@@ -2,6 +2,17 @@
 
 Record of important technical and product decisions.
 
+**ADR-001 – ADR-006** are below. **ADR-007+** live in [`adr/`](./adr/) as individual files.
+
+| ADR | Decision | File |
+|-----|----------|------|
+| 007 | Git Connector — GitHub → Kiln, read-only, webhook + reconcile | [`adr/ADR-007-git-connector.md`](./adr/ADR-007-git-connector.md) |
+| 008 | p-stack integration — verification files, rules ladder, auto-merge lane, spec traceability | [`adr/ADR-008-p-stack-integration.md`](./adr/ADR-008-p-stack-integration.md) |
+
+ADR-008 **amends** ADR-002: "only a human merges" becomes "a human merges, except on PRs the auto-merge lane has proven eligible — the human's prior decision to enable the lane is the approval."
+
+---
+
 ## ADR-001: Next.js for frontend
 **Date:** 2026-12-23  
 **Status:** Accepted
@@ -22,7 +33,8 @@ Record of important technical and product decisions.
 
 **Decision:** Only the Human role can merge or approve high-risk actions.
 
-**Consequences:** Slower final step, but safer. Aligns with harness principles.
+**Consequences:** Slower final step, but safer. Aligns with harness principles.  
+**Amended by ADR-008 §3:** a human merges, *except* on PRs the auto-merge lane has proven eligible. The human's prior decision to enable the lane per repo is the approval that stands in for the per-PR tap. Lane is v2, off by default, every merge logged as system.
 
 ---
 
