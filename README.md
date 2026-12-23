@@ -20,17 +20,25 @@ Kiln is a purpose-built **visualization and control system** for AI Software Fac
 
 It combines factory-style delivery loops with **harness engineering** — the practice of constraining, guiding, and safely directing AI agents.
 
-## What is Kiln?
+## The Factory Loop
 
-Kiln treats software delivery like a controlled refining process.
+<p align="center">
+  <img src="https://raw.githubusercontent.com/yky32/Kiln/main/assets/loop-diagram.jpg" alt="Factory Loop" width="800">
+</p>
 
-Every piece of work moves through a clear **factory loop**, under a harness that limits what agents can do:
-
-```
-Building → CI Checks → AI Review → Agent Fixes → (repeat) → Green → Human Merge
-```
+Every piece of work moves through a clear **factory loop**, under a harness that limits what agents can do.
 
 **Nothing ships until the loop is green.** Every step is visible. Agents stay within defined boundaries.
+
+## Roles
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/yky32/Kiln/main/assets/roles-diagram.jpg" alt="Roles" width="800">
+</p>
+
+- **Builder** — Writes and revises code (usually an AI agent)
+- **QA / Reviewer** — Reviews quality, patterns, and risks (AI or human-assisted)
+- **Human** — Final decision maker. Only humans can merge or approve high-risk actions.
 
 ## Harness Engineering
 
@@ -46,30 +54,6 @@ In Kiln, the harness includes:
 - **Least privilege** — Agents only get the tools and access they need for the current task
 
 The factory moves fast. The harness keeps it from going off the rails.
-
-## Core Concepts
-
-### Roles
-- **Builder** — Writes and revises code (usually an AI agent)
-- **QA / Reviewer** — Reviews quality, patterns, and risks (AI or human-assisted)
-- **Human** — Final decision maker. Only humans can merge or approve high-risk actions.
-
-### The PR Review Loop
-Every pull request stays in a loop until it passes all checks:
-1. Agent pushes a revision (inside the harness)
-2. CI runs (tests, build, lint, security)
-3. AI code review runs
-4. Issues are sent back to the agent for fixes
-5. Loop repeats until green
-6. Human reviews and merges
-
-### Visibility
-Kiln shows:
-- Current stage of every task
-- How many loops a PR has gone through
-- CI status and AI review results
-- Who (or which agent) is responsible for the next action
-- Which harness constraints are active
 
 ## Why Kiln?
 
