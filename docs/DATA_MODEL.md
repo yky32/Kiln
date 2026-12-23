@@ -5,7 +5,14 @@ Early data model sketch.
 ## WorkItem
 
 ```ts
-type WorkItemStatus = 'building' | 'ci' | 'review' | 'green' | 'merged' | 'stopped'
+/**
+ * Five loop states plus two terminal exceptions:
+ * - `stopped` — a human halted the loop
+ * - `merged_out_of_band` — merged on GitHub without Kiln observing green first (ADR-006)
+ */
+type WorkItemStatus =
+  | 'building' | 'ci' | 'review' | 'green' | 'merged'
+  | 'stopped' | 'merged_out_of_band'
 
 type FixReason = 'ci' | 'review'
 

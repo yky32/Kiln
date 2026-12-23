@@ -1,7 +1,7 @@
 # Glossary
 
 **Factory Loop**  
-The visible cycle a work item moves through: Building → CI → Review → Fixes → Green → Human Merge.
+The visible cycle a work item moves through: Building → CI → Review → Green → Human Merge. Failures loop back to Building with a fix reason.
 
 **Green**  
 The state where CI has passed and review has approved. Ready for human merge.
@@ -26,6 +26,9 @@ A point where a human must explicitly approve a high-risk action (e.g. merge).
 
 **Worktree**  
 An isolated git working copy used so agents do not touch main directly.
+
+**Merged Out of Band**  
+A work item merged on GitHub without Kiln observing green first. Surfaced on the board as-is; never rewritten to look like a normal merge. GitHub is the source of truth (ADR-006), so this is a visibility signal, not an error.
 
 **Builder**  
 Role that writes and revises code. Usually an AI agent.
