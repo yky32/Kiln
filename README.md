@@ -23,6 +23,10 @@ It combines factory-style delivery loops with **harness engineering** — the pr
 ## The Factory Loop
 
 <p align="center">
+  <img src="https://raw.githubusercontent.com/yky32/Kiln/main/assets/kiln-loop.gif" alt="Factory Loop Animation" width="800">
+</p>
+
+<p align="center">
   <img src="https://raw.githubusercontent.com/yky32/Kiln/main/assets/loop-diagram.jpg" alt="Factory Loop" width="800">
 </p>
 
