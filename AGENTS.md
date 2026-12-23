@@ -11,16 +11,27 @@ Core idea: Factory-style delivery loops + harness engineering (constraints, isol
 ## Current Status
 
 - Early stage
-- README + branding assets exist
-- No application code yet
+- Docs and branding exist
+- Frontend scaffold exists in `web/`
+- Design system locked: **Glassmorphism**
 - Focus: PR Review Loop visualization + basic harness controls
+
+## Design System (locked)
+
+**Glassmorphism**
+
+- Dark charcoal base
+- Frosted glass cards
+- Soft orange accent and glow
+- See `docs/DESIGN.md` and `web/src/app/globals.css`
+- Do not change the design system without updating `docs/DESIGN.md`
 
 ## Recommended Tech Stack
 
 | Layer | Choice | Notes |
 |-------|--------|-------|
-| Frontend | Next.js 15+ (App Router) + TypeScript | Primary UI |
-| Styling | Tailwind CSS + shadcn/ui | Consistent, fast |
+| Frontend | Next.js (App Router) + TypeScript | Primary UI, lives in `web/` |
+| Styling | Tailwind CSS + Glassmorphism | See DESIGN.md |
 | State | Zustand or TanStack Query | Keep simple |
 | Backend | Next.js API Routes or separate Node service | Start simple |
 | Database | PostgreSQL (via Prisma or Drizzle) | Later |
@@ -51,20 +62,23 @@ Core idea: Factory-style delivery loops + harness engineering (constraints, isol
 - Small, focused components
 - Meaningful commit messages
 - Feature branches
+- Keep Glassmorphism tokens consistent
 
 ## First Tasks (suggested order)
 
-1. Scaffold Next.js app with Tailwind + shadcn
-2. Create a simple dashboard showing the factory loop stages
-3. Add mock data for a few "work items" moving through the loop
+1. Continue from existing `web/` scaffold
+2. Expand dashboard: sidebar, evidence panel, role-based actions
+3. Add more realistic mock data
 4. Implement role-based action visibility (UI only first)
-5. Add basic status indicators (green / blocked / in-progress)
+5. Add basic status indicators and loop transitions
 
 ## Important Files
 
 - `README.md` — Product overview + diagrams
-- `TECH_STACK.md` — Detailed technical decisions
-- `docs/` — Additional design notes (to be added)
+- `TECH_STACK.md` — Technical decisions
+- `docs/DESIGN.md` — Design system (Glassmorphism)
+- `web/` — Frontend dashboard
+- `docs/` — Architecture, roles, loop, harness, etc.
 
 ## Safety / Boundaries
 
@@ -74,4 +88,4 @@ Core idea: Factory-style delivery loops + harness engineering (constraints, isol
 
 ---
 
-Start by reading this file + README.md, then propose the first concrete step before writing code.
+Start by reading this file, `docs/DESIGN.md`, and `web/README.md` before writing code.
