@@ -178,6 +178,7 @@ export type PullRequestSnapshot = {
   branch: string;
   state: "open" | "closed";
   merged: boolean;
+  mergedAt: string | null;
   /** `none` = no check runs configured for this repo. Distinct from pending. */
   checksState: "pass" | "fail" | "pending" | "none";
   reviewState: "approved" | "changes_requested" | "none";
