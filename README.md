@@ -1,7 +1,7 @@
 # Kiln
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/yky32/Kiln/main/assets/kiln-logo.jpg" alt="Kiln Logo" width="480">
+  <img src="https://raw.githubusercontent.com/yky32/Kiln/main/assets/kiln-logo.jpg" alt="Kiln" width="360">
 </p>
 
 <p align="center">
@@ -14,17 +14,17 @@
   <a href="https://github.com/yky32/Kiln"><img src="https://img.shields.io/badge/status-early%20stage-orange?style=flat-square" alt="Status"></a>
 </p>
 
+---
+
 Kiln is a purpose-built **visualization and control system** for AI Software Factories.
 
 It combines factory-style delivery loops with **harness engineering** — the practice of constraining, guiding, and safely directing AI agents.
-
-Kiln is designed around agent roles, review loops, isolation, and human final approval.
 
 ## What is Kiln?
 
 Kiln treats software delivery like a controlled refining process.
 
-Instead of generic tickets and statuses, every piece of work moves through a clear **factory loop**, under a harness that limits what agents can do:
+Every piece of work moves through a clear **factory loop**, under a harness that limits what agents can do:
 
 ```
 Building → CI Checks → AI Review → Agent Fixes → (repeat) → Green → Human Merge
@@ -34,7 +34,7 @@ Building → CI Checks → AI Review → Agent Fixes → (repeat) → Green → 
 
 ## Harness Engineering
 
-A harness is the system that keeps agent power useful and safe.
+A harness keeps agent power useful and safe.
 
 In Kiln, the harness includes:
 
