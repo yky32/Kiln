@@ -18,6 +18,9 @@ Number of times a work item has returned to Building after fixes.
 **Evidence**  
 Proof that a stage succeeded (CI result, review comment, test output, diff summary).
 
+**Fix Reason**  
+Why a work item last returned to Building: `ci` (a check failed) or `review` (changes requested). Shown on the board so "failing tests" and "failing review" are distinguishable at a glance.
+
 **Approval Gate**  
 A point where a human must explicitly approve a high-risk action (e.g. merge).
 

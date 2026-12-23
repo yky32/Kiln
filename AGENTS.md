@@ -41,7 +41,8 @@ Core idea: Factory-style delivery loops + harness engineering (constraints, isol
 ## Core Concepts to Implement
 
 1. **Factory Loop**
-   - Building → CI Checks → AI Review → Agent Fixes → Green → Human Merge
+   - Building → CI Checks → AI Review → Green → Human Merge
+     (failures loop back to Building with a fixReason; `fixing` is not a state)
    - Visualize loop count, status, blockers
 
 2. **Roles**

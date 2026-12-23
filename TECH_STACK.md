@@ -43,7 +43,7 @@
 type WorkItem = {
   id: string
   title: string
-  status: 'building' | 'ci' | 'review' | 'fixing' | 'green' | 'merged'
+  status: 'building' | 'ci' | 'review' | 'green' | 'merged'
   loopCount: number
   blockers: string[]
   assigneeRole: 'builder' | 'qa' | 'human'
