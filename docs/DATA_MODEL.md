@@ -5,12 +5,18 @@ Early data model sketch.
 ## WorkItem
 
 ```ts
+type WorkItemStatus = 'building' | 'ci' | 'review' | 'green' | 'merged' | 'stopped'
+
+type FixReason = 'ci' | 'review'
+
 type WorkItem = {
   id: string
   title: string
   description?: string
-  status: 'building' | 'ci' | 'review' | 'fixing' | 'green' | 'merged' | 'stopped'
+  status: WorkItemStatus
   loopCount: number
+  /** Why the item last returned to building. Null until the first loop-back. */
+  lastFixReason: FixReason | null
   branch: string
   assigneeRole: 'builder' | 'qa' | 'human'
   blockers: string[]
@@ -25,9 +31,11 @@ type WorkItem = {
 type LoopEvent = {
   id: string
   workItemId: string
-  fromStatus: string
-  toStatus: string
-  actorRole: 'builder' | 'qa' | 'human'
+  fromStatus: WorkItemStatus
+  toStatus: WorkItemStatus
+  actorRole: 'builder' | 'qa' | 'human' | 'system'
+  /** Set when toStatus is 'building' (a loop-back). */
+  fixReason?: FixReason
   evidenceId?: string
   createdAt: string
 }
