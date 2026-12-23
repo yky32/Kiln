@@ -1,6 +1,6 @@
 # Data Model
 
-Mirrors `docs/adr/ADR-005` (five-state loop), `ADR-006` (GitHub is truth), `ADR-008` (p-stack integration).
+Mirrors `docs/adr/ADR-005` (five-state loop), `ADR-006` (GitHub is truth), `ADR-008` (agents never block, humans decide at the verdict).
 
 ## WorkItem
 
@@ -11,16 +11,20 @@ type WorkItemStatus =
 
 type FixReason = 'ci' | 'review'
 
-type BlockerType = 'verification-missing' | 'decision' | 'agent-blocked'
+/**
+ * Exactly two. Neither is "the agent wants to ask something" — an ambiguity
+ * produces a DecisionRecord and the agent proceeds (ADR-008 §2).
+ */
+type BlockerType = 'verification-missing' | 'agent-blocked'
 
 type Blocker = {
   type: BlockerType
-  /** Present when type === 'decision'. Links to the card awaiting a pick. */
-  cardId?: string
-  /** Free text for agent-blocked; the agent's own words about why it cannot proceed. */
+  /** The agent's own words about why it cannot proceed. Only for agent-blocked. */
   note?: string
   openedAt: string
 }
+
+type Playbook = 'feature' | 'bug-fix' | 'refactoring' | 'investigation' | 'prototype' | 'babysit' | 'shipping'
 
 type WorkItem = {
   id: string
@@ -33,8 +37,17 @@ type WorkItem = {
   lastFixReason: FixReason | null
   /** Non-empty blockers hold the item in `building`. Checked before every forward transition. */
   blockers: Blocker[]
-  /** `path/to/file.md#heading-slug` from a `Spec:` line in the PR body. Null if unlinked. */
-  specRef: string | null
+  /** Declared in v1 (PR body); enforced in v2. */
+  playbook: Playbook
+  playbookStep: number
+  playbookStepCount: number
+  /**
+   * `git patch-id` of the head that reached green. A later synchronize with
+   * the same patch-id keeps the verdict and does not loop back (ADR-008 §4).
+   */
+  greenPatchId: string | null
+  /** Features whose paths this PR touches. Drives the verification-missing check. */
+  featureRefs: string[]
   createdAt: string
   updatedAt: string
   greenAt: string | null
@@ -60,7 +73,7 @@ type LoopEvent = {
 ## Evidence
 
 ```ts
-type EvidenceType = 'ci' | 'review' | 'test' | 'diff' | 'verification'
+type EvidenceType = 'ci' | 'review' | 'test' | 'diff' | 'journey'
 
 type Evidence = {
   id: string
@@ -69,65 +82,94 @@ type Evidence = {
   status: 'pass' | 'fail' | 'pending'
   summary: string
   link?: string
+  /** For type === 'journey': which feature file this ran. */
+  featureRef?: string
+  /** The head SHA the evidence was produced at. Verdicts are per-head. */
+  headSha?: string
   /**
-   * For type === 'review': a normalized key for the rule the comment expresses.
-   * v1: first sentence, lowercased, punctuation stripped. v2: AI-extracted intent.
-   * Used by the Rules Ladder Detector (ADR-008 §2, v2) — not read in v1.
+   * For type === 'review': normalized key for the rule the comment expresses.
+   * v1: first sentence, lowercased. v2: AI-extracted intent. Read by the
+   * Rules Ladder Detector (v3).
    */
   ruleKey?: string
   createdAt: string
 }
 ```
 
-## DecisionCard
+## DecisionRecord
+
+A fact about a decision the agent already made. Not a request, not a status — there is nothing to decide because it was decided. The human reviews it at verdict time and overrides via review comment if they disagree.
 
 ```ts
 type DecisionOption = {
   id: string
   label: string
-  /** What the builder will do if this is picked — written so a human can decide without reading the diff. */
   consequence: string
 }
 
-type DecisionCard = {
+type DecisionRecord = {
   id: string
   workItemId: string
   question: string
-  /** 2–4 options. One pick. */
-  options: DecisionOption[]
-  /** Who raised it and why. */
-  raisedBy: 'builder' | 'qa' | 'human'
-  context: string
-  status: 'open' | 'decided' | 'withdrawn'
-  decidedOptionId?: string
-  decidedBy?: 'human'
-  decidedAt?: string
+  chosen: string            // option id
+  options: DecisionOption[] // 2–4, including the chosen one
+  rationale: string
+  /** Parsed from `## Tradeoffs` in the PR body. */
+  source: 'pr-tradeoffs'
   createdAt: string
+  /** Head SHA when this record was written. A changed patch may replace it with a new record. */
+  headSha: string
 }
 ```
 
-Cards are immutable once `decided`. A follow-up question is a new card, so the history of *what was asked and what was chosen* is never edited.
+Records are immutable. If the human overrides ("pick B"), the agent writes a **new** record on the new head. Both remain in the history — what was asked, what was chosen, what was overridden.
 
-## SpecIndex
+## FeatureMap
+
+Adopted from pstack `create-verification-skill`. A feature file is a user-POV journey, not a spec heading.
 
 ```ts
-type SpecEntry = {
-  /** `path/to/file.md#heading-slug` — the key. */
-  ref: string
-  filePath: string
-  heading: string
-  /** Heading text as written, for display. */
-  title: string
-  lastSeenAt: string
+type JourneyStep = {
+  n: number
+  /** What the user does. */
+  action: string
+  /** The exact command that drives it. */
+  command: string
+  /** The observable end state that proves the step. */
+  expect: string
 }
 
-type SpecLink = {
-  specRef: string
+type FeatureEntry = {
+  /** `verify-<app>/features/<feature>.md` */
+  ref: string
+  title: string
+  /** Four H2s from the file, verbatim. */
+  subFeatures: string[]
+  howToReach: string[]
+  /** The Driving section parsed into steps. Empty = unmapped. */
+  journey: JourneyStep[]
+  gotchas: string[]
+  /** Glob paths this feature owns. A PR touching them owes a journey run. */
+  paths: string[]
+  lastJourneyAt: string | null
+  lastJourneyHead: string | null
+  lastJourneyResult: 'pass' | 'fail' | null
+}
+
+type FeatureLink = {
+  featureRef: string
   workItemId: string
 }
 ```
 
-`SpecEntry` rows exist for every `##` heading in tracked doc files, whether or not any PR references them. `SpecLink` rows connect a work item's `specRef` to its spec. **A `SpecEntry` with zero `SpecLink`s is an unbuilt spec** — the Specs view surfaces these explicitly.
+**States of a feature, derived:**
+
+| State | Meaning |
+|---|---|
+| `unmapped` | `journey.length === 0` — spec exists, nobody can prove it works |
+| `unverified` | journey exists, `lastJourneyAt === null` |
+| `stale` | journey ran, but at a head older than the latest touch |
+| `verified` | journey passed at the current head |
 
 ## Approval
 
@@ -147,6 +189,7 @@ type Approval = {
 
 - Keep models simple at first
 - Prefer append-only events for auditability
-- Evidence is required before status can reach green
-- **A non-empty `blockers` array overrides evidence.** Green is unreachable while any blocker is open, no matter what CI or review said.
-- Decision cards and approvals are both "a human decided" — but a card is *during* the build and an approval is *after* green. Do not merge the two concepts.
+- **A non-empty `blockers` array overrides evidence.** But there are only two blocker types, and neither is a question.
+- **Decision records are not blockers.** They are what the human reads *instead of* the diff.
+- **Verdicts are per-head and per-patch.** A changed patch-id resets; an unchanged one preserves.
+- A decision record is *during* the build (written by the agent, read by the human). An approval is *after* green. Do not merge the concepts.

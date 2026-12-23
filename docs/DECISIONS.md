@@ -7,9 +7,9 @@ Record of important technical and product decisions.
 | ADR | Decision | File |
 |-----|----------|------|
 | 007 | Git Connector — GitHub → Kiln, read-only, webhook + reconcile | [`adr/ADR-007-git-connector.md`](./adr/ADR-007-git-connector.md) |
-| 008 | p-stack integration — verification files, rules ladder, auto-merge lane, spec traceability | [`adr/ADR-008-p-stack-integration.md`](./adr/ADR-008-p-stack-integration.md) |
+| 008 | p-stack integration — agents never block, humans decide at the verdict; feature map, decision records, playbooks, patch-id rule | [`adr/ADR-008-p-stack-integration.md`](./adr/ADR-008-p-stack-integration.md) |
 
-ADR-008 **amends** ADR-002: "only a human merges" becomes "a human merges, except on PRs the auto-merge lane has proven eligible — the human's prior decision to enable the lane is the approval."
+ADR-008 does **not** amend ADR-002. The human remains the only merge authority; the auto-merge lane is deferred to v3. What it changes is *where* the human's attention goes: decisions, proof, and blast radius at verdict time — never a question mid-build.
 
 ---
 
@@ -34,7 +34,7 @@ ADR-008 **amends** ADR-002: "only a human merges" becomes "a human merges, excep
 **Decision:** Only the Human role can merge or approve high-risk actions.
 
 **Consequences:** Slower final step, but safer. Aligns with harness principles.  
-**Amended by ADR-008 §3:** a human merges, *except* on PRs the auto-merge lane has proven eligible. The human's prior decision to enable the lane per repo is the approval that stands in for the per-PR tap. Lane is v2, off by default, every merge logged as system.
+**Reinforced by ADR-008:** the human remains the only merge authority. What changes is when they are asked — at the verdict, never mid-build. Agents decide on ambiguity and record the decision under `## Tradeoffs`.
 
 ---
 
