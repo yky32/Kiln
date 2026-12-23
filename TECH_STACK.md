@@ -10,51 +10,39 @@
 - **State Management**: Zustand (client) + TanStack Query (server state)
 - **Animation**: Framer Motion (for loop transitions)
 
-## Backend (initial)
+## Backend / Core
 
-- Next.js Route Handlers / Server Actions
-- Later: separate service if needed
+- kiln-core: Bun + Hono (or Node)
+- Loop Engine, Git Connector, Data Store
 
-## Database (planned)
+## Agent Runtime
 
-- PostgreSQL
-- ORM: Drizzle or Prisma
+- **Kiln Harness SDK** (owned) — see `docs/SDK.md`
+- Model-agnostic: Grok, z.ai, local (Ollama), other remote providers
+- Controllable routing logic
+- Permission pipeline + hooks + sessions + isolation
 
-## Authentication (planned)
+## Database
 
-- Clerk or NextAuth.js
+- SQLite v1 (kiln-core)
+- PostgreSQL later
 
 ## Deployment
 
-- Vercel (frontend + API)
-- Later: separate backend if required
+- Web: Vercel
+- Core + Agent: Mac mini (or equivalent)
 
 ## Key Design Principles
 
 - **Visibility first**: Every stage of the factory loop must be visible
-- **Role boundaries**: UI must reflect what each role can do
+- **Role boundaries**: Enforced in UI and in the Harness SDK
 - **Evidence-based progress**: Nothing moves to "Green" without CI + review evidence
 - **Human in control**: Merge / high-risk actions always require human approval
 - **Minimal privilege**: Agents only see/do what their role allows
-
-## Data Model (early sketch)
-
-```ts
-type WorkItem = {
-  id: string
-  title: string
-  status: 'building' | 'ci' | 'review' | 'green' | 'merged'
-  loopCount: number
-  blockers: string[]
-  assigneeRole: 'builder' | 'qa' | 'human'
-}
-```
+- **Model freedom**: Easy switch between providers; routing is ours
 
 ## Non-goals (for now)
 
-- Actual git integration / auto-merge
-- Real CI webhook processing
-- Multi-tenant auth
-- Full agent orchestration runtime
-
-These come after the visualization and control surface is clear.
+- Full multi-tenant auth
+- Production deploy orchestration
+- Replacing existing CI systems

@@ -18,7 +18,7 @@ A harness keeps agent power useful and safe.
 - Builder can write
 - QA can review
 - Only Human can merge or approve high-risk actions
-- Roles are enforced in the UI and (later) in the runtime
+- Roles are enforced in the UI **and** in the Harness SDK runtime
 
 ### Evidence Loops
 - Progress requires evidence: CI result, review comment, test output
@@ -35,8 +35,13 @@ A harness keeps agent power useful and safe.
 - No broad credentials by default
 - Tokens are scoped and short-lived where possible
 
-## Implementation Notes (early)
+## Implementation
 
-- Start with UI-enforced boundaries
-- Later add runtime enforcement (sandbox, git hooks, approval service)
-- Log every approval and rejection
+Enforcement lives in the **Kiln Harness SDK** (see `docs/SDK.md`).
+
+- Permission pipeline (hooks → deny → ask → mode → allow → callback) runs on every tool call
+- Model routing is controlled inside the SDK
+- Isolation (worktree) is managed by the SDK
+- Session resume allows interrupted loops to continue safely
+
+UI boundaries remain for visibility; the SDK is the source of truth for what an agent is actually allowed to do.

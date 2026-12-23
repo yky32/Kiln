@@ -8,12 +8,14 @@ Build **Kiln** — a visualization and control system for AI Software Factories.
 
 Core idea: Factory-style delivery loops + harness engineering (constraints, isolation, approval gates, role boundaries).
 
+The agent runtime is an **owned Harness SDK** (see `docs/SDK.md`) so model choice, routing, and enforcement stay under our control and are tightly integrated with Kiln.
+
 ## Current Status
 
 - v0 complete: dashboard with real factory metrics (mock data, labelled as mock)
 - Design system locked: **Glassmorphism**
-- Docs reviewed and consistent: five-state loop (ADR-005), GitHub as source of truth (ADR-006), metrics defined
-- **Focus: v1 — GitHub webhook ingestion** so loop state derives from real PRs
+- Docs reviewed and consistent
+- **Focus: v1 control surface + Harness SDK foundation**
 
 ## Design System (locked)
 
@@ -31,17 +33,15 @@ Core idea: Factory-style delivery loops + harness engineering (constraints, isol
 |-------|--------|-------|
 | Frontend | Next.js (App Router) + TypeScript | Primary UI, lives in `web/` |
 | Styling | Tailwind CSS + Glassmorphism | See DESIGN.md |
-| State | Zustand or TanStack Query | Keep simple |
-| Backend | Next.js API Routes or separate Node service | Start simple |
-| Database | PostgreSQL (via Prisma or Drizzle) | Later |
-| Auth | Clerk or NextAuth | Later |
-| Deployment | Vercel | Easy start |
+| Core | Bun/Hono or Node | Loop Engine, Git Connector |
+| Agent Runtime | Kiln Harness SDK (owned) | Model-agnostic, routing, permissions |
+| Database | SQLite → PostgreSQL | Later |
+| Deployment | Vercel (web) + Mac mini (core/agent) | |
 
 ## Core Concepts to Implement
 
 1. **Factory Loop**
    - Building → CI Checks → AI Review → Green → Human Merge
-     (failures loop back to Building with a fixReason; `fixing` is not a state)
    - Visualize loop count, status, blockers
 
 2. **Roles**
@@ -49,11 +49,12 @@ Core idea: Factory-style delivery loops + harness engineering (constraints, isol
    - QA / Reviewer (can review)
    - Human (only can merge / approve high-risk actions)
 
-3. **Harness**
-   - Isolation (worktrees / sandboxes)
-   - Approval gates
-   - Least privilege
-   - Evidence required before progress
+3. **Harness SDK**
+   - Agent loop
+   - Permission pipeline
+   - Model router (Grok / z.ai / local / remote)
+   - Isolation (worktrees)
+   - Sessions + subagents
 
 ## Coding Conventions
 
@@ -66,24 +67,23 @@ Core idea: Factory-style delivery loops + harness engineering (constraints, isol
 
 ## Roadmap
 
-Canonical roadmap is `docs/ROADMAP.md` (v0 visualization → v1 control surface → v2 agent integration → v3 factory). Do not duplicate it here — update ROADMAP.md and this file stays a pointer.
-
-**Current focus: v0 → v1.** The dashboard exists with mock data. The next real step is GitHub ingestion (ARCHITECTURE.md → GitHub Ingestion) so loop state is derived from real pull requests instead of mock values.
+Canonical roadmap is `docs/ROADMAP.md`.
 
 ## Important Files
 
-- `README.md` — Product overview + diagrams
-- `TECH_STACK.md` — Technical decisions
-- `docs/DESIGN.md` — Design system (Glassmorphism)
+- `README.md` — Product overview
+- `docs/SDK.md` — Owned Harness SDK design
+- `docs/HARNESS.md` — Principles
+- `docs/ARCHITECTURE.md` — System architecture
+- `docs/DESIGN.md` — Design system
 - `web/` — Frontend dashboard
-- `docs/` — Architecture, roles, loop, harness, etc.
 
 ## Safety / Boundaries
 
-- Do not implement actual git merge or destructive operations yet
-- Keep agents sandboxed in the UI concept for now
-- Human approval is always required for merge in the design
+- Do not implement actual git merge or destructive operations without approval gates
+- Agents run through the Harness SDK only
+- Human approval is always required for merge
 
 ---
 
-Start by reading this file, `docs/DESIGN.md`, and `web/README.md` before writing code.
+Start by reading this file, `docs/SDK.md`, and `docs/DESIGN.md` before writing code.
