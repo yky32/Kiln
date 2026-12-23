@@ -1,7 +1,7 @@
 # Kiln
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/yky32/Kiln/main/assets/kiln-logo.jpg" alt="Kiln" width="360">
+  <img src="https://raw.githubusercontent.com/yky32/Kiln/main/assets/kiln-logo-dark.jpg?v=2" alt="Kiln" width="320">
 </p>
 
 <p align="center">
