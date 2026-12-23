@@ -1,17 +1,17 @@
+"use client";
+
+import dynamic from "next/dynamic";
+
+const LoopScene = dynamic(() => import("../components/LoopScene"), {
+  ssr: false,
+  loading: () => <div className="h-64 w-full animate-pulse rounded-xl bg-white/5" />,
+});
+
 const metrics = [
   { label: "Production Rate", value: "1,842", unit: "items/hr", change: "+8.7%" },
   { label: "Loop Efficiency", value: "92.4%", unit: "", change: "+3.1%" },
   { label: "OEE", value: "85.7%", unit: "", change: "+4.6%" },
   { label: "Energy Index", value: "0.68", unit: "", change: "-6.3%" },
-];
-
-const stages = [
-  { name: "Building", status: "active" },
-  { name: "CI Checks", status: "active" },
-  { name: "AI Review", status: "active" },
-  { name: "Agent Fixes", status: "idle" },
-  { name: "Green", status: "idle" },
-  { name: "Human Merge", status: "idle" },
 ];
 
 export default function Home() {
@@ -61,19 +61,10 @@ export default function Home() {
           ))}
         </section>
 
-        {/* Loop Visualization */}
+        {/* 3D Loop Visualization */}
         <section className="glass glow mb-6 p-6">
           <div className="mb-4 text-sm uppercase tracking-widest text-zinc-400">Factory Loop Visualization</div>
-          <div className="flex flex-wrap items-center justify-center gap-3 py-6">
-            {stages.map((s, i) => (
-              <div key={s.name} className="flex items-center gap-3">
-                <div className={`glass px-4 py-2 text-sm ${s.status === "active" ? "ring-1 ring-orange-500/50" : ""}`}>
-                  {s.name}
-                </div>
-                {i < stages.length - 1 && <span className="text-orange-500/70">→</span>}
-              </div>
-            ))}
-          </div>
+          <LoopScene />
         </section>
 
         {/* Bottom row */}
