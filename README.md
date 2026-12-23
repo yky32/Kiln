@@ -14,7 +14,7 @@ Kiln is a purpose-built **visualization and control system** for AI Software Fac
 
 It combines factory-style delivery loops with **harness engineering** — the practice of constraining, guiding, and safely directing AI agents.
 
-Kiln replaces traditional project trackers (like Jira) with a system designed around agent roles, review loops, isolation, and human final approval.
+Kiln is designed around agent roles, review loops, isolation, and human final approval.
 
 ## What is Kiln?
 
@@ -77,7 +77,7 @@ It keeps the factory fast while keeping humans in control of what actually gets 
 ## Status
 
 Early stage.  
-Currently being built as a lightweight replacement for Jira, focused first on the PR Review Loop and basic harness visibility.
+Currently focused on the PR Review Loop and basic harness visibility.
 
 ## Contributing
 
