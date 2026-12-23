@@ -20,25 +20,27 @@ System architecture for Kiln. Sources of decision: ADR-001 through ADR-008 in `a
    ┌──────────────────┐    ┌─────────────────────────────────────┐
    │ Frontend         │    │  Loop Engine                         │
    │ Dashboard        │◄───┤  apply(event) · reconcile(snapshot)   │
-   │ Specs view       │    │  computes green from evidence         │
-   │ Decision cards   │    └───┬──────────┬──────────┬────────────┘
-   │ Event log        │        │          │          │
-   └────────▲─────────┘        ▼          ▼          ▼
-            │            ┌──────────┐ ┌──────────┐ ┌──────────────┐
-            │            │Verification│ │ Decision │ │  Green Aging │
-            │            │  Gate     │ │  Blocker │ │  Tracker     │
-            │            │ (ADR-008§1)│ │  Queue   │ │  (v1 display)│
+   │ Feature map view │    │  computes green (= verdict)           │
+   │ Decision index   │    │  patch-id rule: unchanged patch       │
+   │ Event log        │    │  keeps the verdict                    │
+   └────────▲─────────┘    └───┬──────────┬──────────┬────────────┘
+            │                    │          │          │
+            │                    ▼          ▼          ▼
+            │            ┌────────────┐ ┌──────────┐ ┌──────────────┐
+            │            │Verification │ │ Decision │ │  Green Aging │
+            │            │  Checker    │ │  Index   │ │  Tracker     │
+            │            │ (ADR-008§1) │ │ (ADR-008§2)│ (v1 display) │
             │            └────┬─────┘ └────┬─────┘ └──────────────┘
             │                 │            │
             │                 ▼            ▼
             │            ┌─────────────────────────────────────┐
             │            │  Data Store (SQLite, v1)            │
             │            │  work_items · loop_events (append)  │
-            └────────────┤  evidence · approvals · decision_   │
-                         │  cards · spec_index                  │
+            └────────────┤  evidence · decision_records ·       │
+                         │  feature_map · approvals              │
                          └─────────────────────────────────────┘
 
-   v2 (not built): Rules Ladder Detector · Auto-Merge Lane · Agent Spawner (local daemon)
+   v2/v3 (not built): Rules Ladder Detector · Auto-Merge Lane · Agent Spawner · journey runner
 ```
 
 ## Components
@@ -46,9 +48,9 @@ System architecture for Kiln. Sources of decision: ADR-001 through ADR-008 in `a
 ### Frontend Dashboard
 - Shows factory loop status per work item
 - Displays role-based actions
-- Surfaces evidence and blockers
-- **Specs view** — spec sections → work items → loop state; unbuilt sections visible (ADR-008 §4)
-- **Decision cards** — option cards awaiting a human pick, inline on the work item
+- **Leads with what the human needs to issue a verdict** (ADR-008 §5): decisions made → proof → blast radius → playbook step → who verified. The diff is a link, not the first thing.
+- **Feature map view** — every feature file as unmapped / unverified / stale / verified, with its journeys and the PRs that touched it
+- **Decision index** — all `## Tradeoffs` across open PRs, scannable in one place
 - Built with Next.js + Tailwind + shadcn
 
 ### Git Connector (ADR-007)
@@ -56,28 +58,27 @@ System architecture for Kiln. Sources of decision: ADR-001 through ADR-008 in `a
 - `verifyWebhook` — HMAC-SHA256 against shared secret
 - `parseWebhook` — GitHub event → `KilnEvent`
 - `fetchPullRequest` / `listOpenPullRequests` — full snapshots for reconcile
+- Also fetches PR body (for `## Tradeoffs`, `## Verification`, `## Blast Radius`), and `git patch-id` is computed locally from the diff
 - Holds the only GitHub credential Kiln has: a read-only fine-grained PAT
 
 ### Loop Engine
 - Tracks state transitions (Building → CI → Review → Green → Merged)
-- Increments loop count and records `fixReason` on every loop-back
-- Computes `green` from evidence — never from a role action
-- **Will not advance to `review` while any blocker is open** (see Verification Gate, Decision Blocker)
+- Increments loop count and records `fixReason` on every genuine loop-back
+- Computes `green` (the verdict) from evidence — never from a role action
+- **Patch-id rule:** records `greenPatchId` at green. A `synchronize` with unchanged patch-id re-runs CI only — no loop-back, no count increment, no verdict reset
+- Will not advance to `review` while any blocker is open (two types only: `verification-missing`, `agent-blocked`)
 - `reconcile(snapshot)` — projects a full PR snapshot; emits a correction event if status differs
 
-### Verification Gate (ADR-008 §1)
-- On `pr_synchronize` and on reconcile: fetch `verifications/{pr}.md` from the PR branch
-- File must have a **Checked** section and a **Could not verify** section
-- Missing or incomplete → blocker `verification-missing` → item stays in `building`
-- Writes `Evidence{type: 'diff', summary: 'verification-file present|missing'}`
-- v1 checks presence and section headings only; content quality is the AI reviewer's job
+### Verification Checker (ADR-008 §1)
+- On `synchronize`: compare the PR's touched paths against `FeatureEntry.paths`
+- If a mapped feature is touched and no `journey` evidence exists at this head → blocker `verification-missing`
+- v1 reads the PR body's `## Verification` section for the claim; v2 reads the verification skill's artifact directory
+- Does not run journeys itself (v2: journey runner)
 
-### Decision Blocker (option card gate)
-- A decision is a structured question with 2–4 options, attached to a work item
-- Created by: the builder agent (ambiguity it cannot resolve), the AI reviewer (escalation per ROLES.md), or the human (any time)
-- While open: item holds in `building`, `blockers: [{type: 'decision', cardId}]`
-- Human picks an option → card closed with `decidedBy: 'human'`, blocker cleared, agent receives the choice and resumes
-- Cards are immutable once decided; a new question is a new card
+### Decision Index (ADR-008 §2)
+- Parses `## Tradeoffs` from the PR body into `DecisionRecord`s
+- Updates on every `synchronize`; old records stay, keyed by head SHA
+- Never blocks anything. Its only job is to make the human's verdict faster
 
 ### Green Aging
 - Tracks how long each item has sat in `green` waiting for a human merge
@@ -95,18 +96,36 @@ System architecture for Kiln. Sources of decision: ADR-001 through ADR-008 in `a
 - Required for merge and destructive operations
 
 ### Data Store
-- SQLite v1: `work_items`, `loop_events` (append-only), `evidence`, `approvals`, `decision_cards`, `spec_index`
+- SQLite v1 via `bun:sqlite` in kiln-core: `work_items`, `loop_events` (append-only), `evidence`, `decision_records`, `feature_map`, `approvals`
 - Projection is disposable; event log is not (ADR-006)
 - Postgres later behind the same repository interface
 
-### v2 components (designed, not built)
-- **Rules Ladder Detector** (ADR-008 §2) — same `ruleKey` on 3+ review comments in 30 days → synthetic work item with a ladder card
-- **Auto-Merge Lane** (ADR-008 §3) — computes eligibility; per-repo opt-in; every merge logged `actorRole: 'system'`
+## Runtime and repo boundaries (ADR-009)
+
+Kiln is **all TypeScript** and lives in **three repos**. The split follows deploy lifecycle, not shared types — types cross repos via a git dependency.
+
+| Repo | Runtime | Deploys to | Holds |
+|---|---|---|---|
+| `yky32/kiln` | — | web → Vercel | `docs/`, `docs/adr/`, `packages/types`, `web/` |
+| `yky32/kiln-core` | Bun + Hono | Mac mini | everything in "Components" above except the frontend |
+| `yky32/kiln-agent` | Node (Claude Agent SDK) | Mac mini, same host | builder / reviewer agents; `canUseTool` → core HTTP; hooks → core evidence API |
+
+**Direction of dependency:** agent → core → GitHub (read-only); web → core; agent and web import `@kiln/types`. Core never imports agent — it spawns it. Web and agent hold no GitHub credential.
+
+**Why all TypeScript:** the Claude Agent SDK — whose `canUseTool` and `hooks` are how ADR-004's v2 runtime enforcement is actually built — exists only in TS and Python. Web is already TS. pstack is TS. kiln-core needs nothing Python has.
+
+**Why not Next.js for core:** Vercel's ephemeral filesystem destroys the event log; serverless cannot hold the reconcile loop or the agent spawner; `git patch-id` needs a checkout. Next.js stays for web only.
+
+### v2/v3 components (designed, not built)
+- **Journey runner** — executes a feature file's `Driving` steps and stores artifacts; closes the loop from "declared verified" to "proven verified"
+- **Rules Ladder Detector** — same `ruleKey` on 3+ review comments in 30 days → a board item proposing promotion
+- **Auto-Merge Lane** — deferred to v3; decision records drop the verdict load enough that the lane's marginal value does not yet justify its risk
 - **Agent Spawner** (local daemon) — wakes builder/reviewer agents on loop transitions; holds agent git credentials, Kiln never does
 
 ## Principles
 
 - Visibility first
 - Evidence required to progress
-- Human remains the merge authority except where the environment has already proven the PR (ADR-008 §3)
+- **Agents never block on a human. The human decides at the verdict.** (ADR-008)
+- Human remains the merge authority
 - Least privilege for agents — and for Kiln itself

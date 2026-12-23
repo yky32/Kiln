@@ -1,81 +1,113 @@
-# ADR-008: p-stack integration — verification files, rules ladder, auto-merge lane, spec traceability
+# ADR-008: p-stack integration — agents never block, humans decide at the verdict
 
-**Date:** 2026-12-23  
+**Date:** 2026-12-23 (revised same day after reading pstack source)  
 **Status:** Accepted  
-**Context:** Kiln's human gate (ADR-002) sits in tension with p-stack's trust pyramid, which ranks human review as the lowest-leverage layer. Wayne chose to adopt four p-stack mechanisms. This ADR records how each lands in Kiln and where the human gate moves as a result.
+**Context:** Wayne asked to build Kiln "around p-stack tools." The first draft of this ADR made decision cards a *blocker* — the agent raises a question and holds until a human picks. That contradicts pstack's `principle-never-block-on-the-human` and `worker.md` §7: *"Never call a tool that shows a person a question. Make any choice you can undo, then say what you chose and why."* This revision corrects that and adopts three mechanisms the first draft missed.
 
-## The tension, stated plainly
+## The human's place in pstack — read from source
 
-p-stack (Lauren Tan, @poteto) says: make the environment strong enough that humans do not need to review every PR. Ship 1,000+ PRs/month.
+pstack is not "human as gate." It is **human as verdict**. The exact lines:
 
-Kiln (ADR-002) says: only a human merges.
-
-Both are right about different things. Human review of *code correctness* is low-leverage — static analysis should catch most of it. Human *judgment on decisions* — which option, which trade-off, whether this is the right build — is irreducible. No gate catches it because it is not a correctness question.
-
-**Kiln's human gate moves from "review every PR" to "decide every decision."** This is the reconciliation.
-
-## 1. Verification file — required before review
-
-A PR without a verification file does not enter `review`. It stays in `building` with `blocker: verification-missing`.
-
-- File path: `verifications/{pr-number}.md` on the PR branch
-- Must contain, at minimum: a **Checked** section and a **Could not verify** section (p-stack: say what could NOT be verified, never silently omit)
-- Kiln checks presence via the connector (read-only). It does not judge content quality in v1 — the AI reviewer does that.
-- Evidence entry: `type: 'diff'`, summary `verification-file present | missing`
-
-Why hard-gate this: the verification file is the artifact that makes every later gate cheaper. Without it, review is the agent guessing what was tested.
-
-## 2. Rules ladder — detect repeated review rules
-
-p-stack ladder: a rule that fires repeatedly should be promoted prose → test assertion → build gate → type.
-
-Kiln detects the "fires repeatedly" signal automatically:
-
-- Every review comment is stored as evidence (`type: 'review'`) with a normalized `ruleKey` (v1: the comment's first sentence, lowercased, punctuation stripped; v2: AI-extracted intent)
-- When the same `ruleKey` appears **3+ times** across any PRs in a 30-day window, Kiln emits a **ladder card**: *"This review rule has fired 3 times. Promote it?"* with options: `→ test assertion` / `→ build gate` / `→ type` / `→ dismiss`
-- The card is a decision blocker on a synthetic work item (not attached to any PR) so it appears in the same queue as everything else
-
-Why 3: Wayne's existing convention (`base-code-review` §Rules ladder) already uses 3+ firings as the promotion threshold. Kiln automates the counting, not the judgment.
-
-## 3. Auto-merge lane — narrow, explicit, reversible
-
-ADR-002 said "only a human merges." This ADR narrows that, deliberately.
-
-A PR is **auto-merge eligible** only when **all** hold:
-
-| Condition | Why |
+| Source | Line |
 |---|---|
-| Verification file present with both sections | Evidence exists |
-| CI green, no skipped required checks | Static layer passed |
-| AI review approved, zero changes requested in final pass | Review layer passed |
-| Diff ≤ 40 lines, ≤ 3 files | Small enough to be obviously correct |
-| No sensitive path touched (auth, payments, secrets, migration, CI config) | Irreversible-risk areas stay human |
-| Loop count ≤ 1 | Did not thrash |
+| `worker.md` §7 | Never call a tool that shows a person a question. Make any choice you can undo, then say what you chose and why. Stop only for a deploy, deleted data, a force-push to a shared branch, or a message to someone outside the run. |
+| `playbooks/babysit.md` §10 | Owner approval is a wait. Babysitting never authorizes merging. |
+| `playbooks/autopilot-full.md` §5 | Green CI alone never authorizes a merge. |
+| `principle-never-block-on-the-human` | Product direction comes from the human. Execution should not block. |
 
-Everything else stays human-gated. Auto-merge is **off by default** per repo (`AUTO_MERGE_ENABLED`), and every auto-merge is logged as `actorRole: 'system'` with `note: 'auto-merge lane'` so the board shows which merges were machine-decided.
+So the model is:
 
-ADR-002 is amended, not repealed: *a human merges, except when the environment has already proven the PR is small, verified, and reviewed — in which case the human's prior decision (enabling the lane) is the approval.*
+```
+Agent:  run → decide → record the decision → run → verify → open PR → WAIT
+Human:  read the PR (decisions are written there) → verdict
+```
 
-## 4. Spec traceability — the Jira replacement
+The human appears at **one** point: the verdict. Never mid-execution. Decisions the agent made along the way are *visible in the PR*, and the human's course-correction is a review comment, not an answer to a popup.
 
-Work items link to specs. A spec is a markdown section (a `## heading` in any tracked `docs/` or `PRODUCT.md` file).
+**Kiln's job is to make that one point as cheap as possible**: show the human what was decided and why, what was proven and how, and what the blast radius is — so the verdict takes seconds, not minutes.
 
-- Link syntax: PR body contains `Spec: path/to/file.md#heading-slug`
-- Kiln parses it on `pr_opened`, stores `specRef` on the work item
-- Board gains a **Specs view**: every tracked heading → its work items → their loop state. An empty spec section (no PR ever referenced it) is visible as unbuilt.
-- v1: manual `Spec:` line. v2: intake creates the PR with the line pre-filled from the chosen spec.
+## 1. Verification — feature map, not a file-presence check
 
-This is what makes Jira unnecessary: the ticket *is* the spec section, the PR *is* the ticket's execution, and the loop state *is* the ticket's status.
+The first draft gated review on "a `verifications/{pr}.md` exists." That is a proxy. pstack's `create-verification-skill` goes further: every feature has a **journey** — a scripted, user-POV sequence that drives the real app and captures evidence.
+
+Kiln adopts the feature map as its spec layer:
+
+```
+verify-<app>/features/
+  README.md          ← index
+  <feature>.md       ← one per user-facing feature
+```
+
+Each feature file has four H2s (verbatim from pstack): **Sub-features**, **How to get to it (user POV)**, **Driving it with `<harness>`**, **Gotchas**. The *Driving* section is the journey: numbered steps, each with the exact command and the observable end state.
+
+Kiln indexes feature files, not markdown headings:
+
+- A feature with no journey steps is **unmapped** — the spec exists but nobody can prove it works
+- A feature with a journey that has never been run is **unverified**
+- A PR that touches a feature's paths and does not re-run its journey is **under-verified** — surfaced, not blocked (see §2)
+
+**Verification evidence** on a work item means: a journey was run at this head, and its artifacts exist. Not "a file is present."
+
+## 2. Decision records — the agent decides, writes it down, keeps going
+
+No blocker. No card waiting for a pick. The agent:
+
+1. Hits an ambiguity
+2. **Picks** the option it can best defend
+3. Writes a **decision record** into the PR body under `## Tradeoffs`: what it chose, what it rejected, why — *only rejected alternatives a reviewer would otherwise ask about* (pstack `opening-a-pr.md`)
+4. Continues
+
+The human reads `## Tradeoffs` at verdict time. Disagreement is a review comment: "pick B instead." That is one loop-back, same as any review change. The loop engine already handles it.
+
+Why this is better than the blocker model, in Kiln's own terms: a blocker freezes the factory on a reversible choice. The decision-record model costs at most one loop if the human disagrees — and zero if they agree, which is the common case. Loop count absorbs the disagreement; the event log records it.
+
+**Kiln's job:** parse `## Tradeoffs` into structured decisions on the work item, and show them on the board so the human can scan "what did the agent decide" across all open PRs without opening each one.
+
+The **option card** survives — as a *display* of a decision record, not a *request*. Four options, one marked chosen, each with its consequence. A human can tap "override → B" which files a review comment. The card is already resolved when the human sees it.
+
+## 3. Playbooks — the work item knows its shape
+
+pstack's playbooks are copied verbatim into the todo list so a skipped step is visible. Kiln adopts the idea: every work item carries a `playbook` and the board shows **which step the loop is at**, so "Feature, step 4 of 8, delegated" is a glanceable fact.
+
+| Playbook | When | Kiln state mapping |
+|---|---|---|
+| `feature` | new behavior | building (architect → delegate) → ci → review → green |
+| `bug-fix` | failing behavior | building (reproduce → fix) → ci → review → green |
+| `refactoring` | no behavior change | building → ci → review → green; blast radius is the point |
+| `investigation` | no code yet | **no PR** — lives on the board as a note-producing item; never enters the loop |
+| `prototype` | settle a fork by running it | building only; PR opened only if the prototype wins |
+| `babysit` | PR exists, drive to merge-ready | ci ↔ review (existing item) |
+| `shipping` | green stack → merge | green → merged |
+
+Playbook steps are **convention in v1** (the agent reads the playbook; Kiln displays the declared step from the PR body's `## Verification` section). v2 enforces: a `feature` PR cannot reach green without an architect artifact and a verification run on the matching surface.
+
+## 4. Verdict is not merge — and patch-id preserves verdicts
+
+pstack separates **verdict** (a reviewer who did not write the code has proven the patch) from **merge** (a human or owner lands it). Kiln already has this: `green` = verdict, `merged` = landed. This ADR makes the naming explicit on the board.
+
+Borrowed rule: **a rebase that does not change the patch-id keeps its verdict.** Kiln records the patch-id at green time. A later `synchronize` whose patch-id is unchanged does *not* loop-back to building — it re-runs CI only. This stops rebases from inflating loop counts and re-triggering review.
+
+## 5. What the human actually sees
+
+The board answers, per open PR, in this order — so a verdict takes seconds:
+
+1. **What was decided** — `## Tradeoffs` parsed into decision records
+2. **What was proven** — which feature journeys ran at this head, pass/fail, artifact links
+3. **What could break** — `## Blast Radius`, verbatim
+4. **Where it is in the playbook** — "Feature, 4/8"
+5. **Who verified** — AI reviewer, and whether it escalated
 
 ## What this changes in existing docs
 
-- `ROLES.md` — Human "merge when green" gains: "or has enabled the auto-merge lane for eligible PRs"
-- `LOOP.md` — new blocker type `verification-missing` holds items in `building`; green evidence list gains "verification file present"
-- `DATA_MODEL.md` — `WorkItem.specRef`, `Evidence.ruleKey`, `blockers: Blocker[]` where `Blocker = { type: 'decision' | 'verification-missing' | 'agent-blocked', cardId? }`
-- `ARCHITECTURE.md` — new components: Verification Gate, Ladder Detector, Auto-Merge Lane, Spec Index
+- `LOOP.md` — remove the `decision` blocker type entirely. Blockers are now only `verification-missing` (journey not run on matching surface) and `agent-blocked` (the agent itself gave up — distinct from a decision). Add patch-id rule.
+- `DATA_MODEL.md` — `DecisionCard` → `DecisionRecord` (no `status`, no `decidedBy`; a record is a fact about the past). `WorkItem.playbook`, `WorkItem.playbookStep`, `WorkItem.patchId`. `SpecEntry` → `FeatureEntry` with journey steps and last-run.
+- `ROLES.md` — Builder "raises a decision card" → "writes a decision record and proceeds." Human "decides cards" → "reviews decision records at verdict; overrides via review comment."
+- `ARCHITECTURE.md` — Decision Blocker → Decision Index. Spec Index → Feature Map Index. New: Patch-id Tracker.
+- `GLOSSARY.md` — Decision Card → Decision Record. Spec → Feature Map.
 
 ## What v1 does NOT do
 
-- Auto-merge is not implemented in v1 (connector is read-only). The *eligibility* is computed and shown; the human still taps.
-- Rule extraction is string-matching, not AI. Good enough to count; not good enough to trust blindly — which is why the card asks a human.
-- Spec parsing is manual-line-based. No semantic matching.
+- Kiln does not run journeys. It reads whether one ran (from the PR's `## Verification` section in v1; from a verification skill's artifact dir in v2).
+- Patch-id tracking is computed on `synchronize` only; no retroactive backfill.
+- Playbook step is declared, not enforced.
+- Auto-merge lane (§3 of the first draft) is deferred to v3. With decision records, the human's verdict load drops enough that the lane's marginal value is not worth its risk yet.
