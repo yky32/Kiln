@@ -20,12 +20,12 @@ Usually an AI agent.
 
 ## QA / Reviewer
 
-AI or human-assisted.
+First pass is an AI reviewer. A human review is an escalation, not the default — triggered by the cases below.
 
 **Can:**
 - Review code for quality, patterns, risks
 - Request changes
-- Mark a loop as needing fixes
+- Send a loop back to building (`fixReason = 'review'`)
 - Comment on evidence (CI, tests, diffs)
 
 **Cannot:**
@@ -33,6 +33,14 @@ AI or human-assisted.
 - Approve final merge
 - Change role permissions
 - Directly modify production config
+
+**When a human reviews instead of the AI:**
+- The AI reviewer requests changes twice in a row on the same item (it may be missing context the task author has)
+- The diff touches a path the harness marks as sensitive (auth, payments, secrets, migration)
+- The builder flags the item as blocked
+- Any loop reaches the escalation threshold (v2: configurable per repo; v1: 3)
+
+A human review is recorded with `actorRole: 'human'` so the board shows which items needed a person, not just which ones took longer.
 
 ## Human
 
