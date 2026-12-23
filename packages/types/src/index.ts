@@ -1,0 +1,218 @@
+/**
+ * @kiln/types — the contract shared by kiln-core, kiln-agent, and web.
+ *
+ * Every type here mirrors a section of docs/DATA_MODEL.md. Change them in the
+ * same PR as the doc and the ADR that motivated the change (ADR-009).
+ */
+
+// ─── Work item ───────────────────────────────────────────────────────────────
+
+export type WorkItemStatus =
+  | "building"
+  | "ci"
+  | "review"
+  | "green"
+  | "merged"
+  | "stopped"
+  | "merged_out_of_band";
+
+export type FixReason = "ci" | "review";
+
+/**
+ * Exactly two (ADR-008 §2). Neither is "the agent wants to ask something" —
+ * an ambiguity produces a DecisionRecord and the agent proceeds.
+ */
+export type BlockerType = "verification-missing" | "agent-blocked";
+
+export type Blocker = {
+  type: BlockerType;
+  /** The agent's own words about why it cannot proceed. Only for agent-blocked. */
+  note?: string;
+  openedAt: string;
+};
+
+export type Playbook =
+  | "feature"
+  | "bug-fix"
+  | "refactoring"
+  | "investigation"
+  | "prototype"
+  | "babysit"
+  | "shipping";
+
+export type WorkItem = {
+  id: string;
+  repo: string;
+  prNumber: number;
+  title: string;
+  branch: string;
+  status: WorkItemStatus;
+  loopCount: number;
+  lastFixReason: FixReason | null;
+  blockers: Blocker[];
+  playbook: Playbook;
+  playbookStep: number;
+  playbookStepCount: number;
+  /** git patch-id of the head that reached green. Unchanged patch-id keeps the verdict. */
+  greenPatchId: string | null;
+  /** Features whose paths this PR touches. */
+  featureRefs: string[];
+  createdAt: string;
+  updatedAt: string;
+  greenAt: string | null;
+};
+
+// ─── Events ──────────────────────────────────────────────────────────────────
+
+export type ActorRole = "builder" | "qa" | "human" | "system";
+
+export type LoopEvent = {
+  id: string;
+  workItemId: string;
+  fromStatus: WorkItemStatus | null;
+  toStatus: WorkItemStatus;
+  actorRole: ActorRole;
+  fixReason?: FixReason;
+  evidenceId?: string;
+  note?: string;
+  createdAt: string;
+};
+
+/** Normalized event from a forge. One shape per transition the engine knows. */
+export type KilnEvent =
+  | { kind: "pr_opened"; repo: string; prNumber: number; title: string; branch: string; at: string }
+  | { kind: "pr_synchronize"; repo: string; prNumber: number; at: string; headSha: string }
+  | { kind: "pr_review"; repo: string; prNumber: number; state: "approved" | "changes_requested" | "dismissed"; at: string }
+  | { kind: "pr_checks"; repo: string; prNumber: number; state: "pass" | "fail" | "pending"; summary: string; at: string }
+  | { kind: "pr_closed"; repo: string; prNumber: number; merged: boolean; at: string };
+
+// ─── Evidence ────────────────────────────────────────────────────────────────
+
+export type EvidenceType = "ci" | "review" | "test" | "diff" | "journey";
+
+export type Evidence = {
+  id: string;
+  workItemId: string;
+  type: EvidenceType;
+  status: "pass" | "fail" | "pending";
+  summary: string;
+  link?: string;
+  featureRef?: string;
+  /** The head SHA the evidence was produced at. Verdicts are per-head. */
+  headSha?: string;
+  /** For review: normalized rule key. Read by the Rules Ladder Detector (v3). */
+  ruleKey?: string;
+  createdAt: string;
+};
+
+// ─── Decision records ────────────────────────────────────────────────────────
+
+export type DecisionOption = {
+  id: string;
+  label: string;
+  consequence: string;
+};
+
+/** A fact about a call the agent already made. Not a request — nothing is pending. */
+export type DecisionRecord = {
+  id: string;
+  workItemId: string;
+  question: string;
+  chosen: string;
+  options: DecisionOption[];
+  rationale: string;
+  source: "pr-tradeoffs";
+  createdAt: string;
+  headSha: string;
+};
+
+// ─── Feature map ─────────────────────────────────────────────────────────────
+
+export type JourneyStep = {
+  n: number;
+  action: string;
+  command: string;
+  expect: string;
+};
+
+export type FeatureEntry = {
+  ref: string;
+  title: string;
+  subFeatures: string[];
+  howToReach: string[];
+  journey: JourneyStep[];
+  gotchas: string[];
+  paths: string[];
+  lastJourneyAt: string | null;
+  lastJourneyHead: string | null;
+  lastJourneyResult: "pass" | "fail" | null;
+};
+
+export type FeatureLink = {
+  featureRef: string;
+  workItemId: string;
+};
+
+/** Derived, never stored. */
+export type FeatureState = "unmapped" | "unverified" | "stale" | "verified";
+
+// ─── Approval ────────────────────────────────────────────────────────────────
+
+export type Approval = {
+  id: string;
+  workItemId: string;
+  action: "merge" | "deploy" | "config-change" | "force-push";
+  approvedBy: string;
+  status: "approved" | "rejected";
+  reason?: string;
+  createdAt: string;
+};
+
+// ─── Connector ───────────────────────────────────────────────────────────────
+
+/** Full PR snapshot, fetched on reconcile. */
+export type PullRequestSnapshot = {
+  repo: string;
+  number: number;
+  title: string;
+  branch: string;
+  state: "open" | "closed";
+  merged: boolean;
+  mergedAt: string | null;
+  /** `none` = no check runs configured for this repo. Distinct from pending. */
+  checksState: "pass" | "fail" | "pending" | "none";
+  reviewState: "approved" | "changes_requested" | "none";
+  updatedAt: string;
+};
+
+/** One adapter per forge. Everything above is forge-agnostic. */
+export interface GitConnector {
+  readonly forge: "github" | "gitlab" | "gitea";
+  verifyWebhook(headers: Headers, body: Uint8Array): Promise<boolean>;
+  parseWebhook(event: string, payload: unknown): KilnEvent | null;
+  fetchPullRequest(repo: string, number: number): Promise<PullRequestSnapshot | null>;
+  listOpenPullRequests(repo: string): Promise<PullRequestSnapshot[]>;
+}
+
+// ─── API ─────────────────────────────────────────────────────────────────────
+
+export type BoardResponse = {
+  items: WorkItem[];
+  events: Array<LoopEvent & { item: { title: string; prNumber: number; repo: string } | null }>;
+  metrics: {
+    count: number;
+    medianLoopsToGreen: number;
+    medianTimeToGreenHours: number;
+    inGreen: Array<Pick<WorkItem, "id" | "title" | "prNumber" | "greenAt">>;
+    outOfBand: number;
+    loopDist: Record<string, number>;
+    byStatus: Record<string, number>;
+  };
+  live: boolean;
+};
+
+export type ReconcileResponse = {
+  ok: boolean;
+  report: Record<string, { fetched: number; corrected: number }>;
+  at: string;
+};
