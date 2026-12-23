@@ -10,3 +10,8 @@
 - [ROLES.md](./ROLES.md) — Role boundaries and permission matrix
 - [LOOP.md](./LOOP.md) — Factory loop state machine
 - [HARNESS.md](./HARNESS.md) — Harness engineering principles
+- [ARCHITECTURE.md](./ARCHITECTURE.md) — System architecture
+- [DATA_MODEL.md](./DATA_MODEL.md) — Data model sketch
+- [ROADMAP.md](./ROADMAP.md) — Phased roadmap
+- [DECISIONS.md](./DECISIONS.md) — Architecture decision records
+- [GLOSSARY.md](./GLOSSARY.md) — Terms and definitions
