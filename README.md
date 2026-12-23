@@ -26,10 +26,6 @@ It combines factory-style delivery loops with **harness engineering** — the pr
   <img src="https://raw.githubusercontent.com/yky32/Kiln/main/assets/kiln-loop.gif" alt="Factory Loop Animation" width="800">
 </p>
 
-<p align="center">
-  <img src="https://raw.githubusercontent.com/yky32/Kiln/main/assets/loop-diagram.jpg" alt="Factory Loop" width="800">
-</p>
-
 Every piece of work moves through a clear **factory loop**, under a harness that limits what agents can do.
 
 **Nothing ships until the loop is green.** Every step is visible. Agents stay within defined boundaries.
