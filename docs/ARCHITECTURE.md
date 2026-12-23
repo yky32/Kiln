@@ -96,9 +96,25 @@ System architecture for Kiln. Sources of decision: ADR-001 through ADR-008 in `a
 - Required for merge and destructive operations
 
 ### Data Store
-- SQLite v1: `work_items`, `loop_events` (append-only), `evidence`, `decision_records`, `feature_map`, `approvals`
+- SQLite v1 via `bun:sqlite` in kiln-core: `work_items`, `loop_events` (append-only), `evidence`, `decision_records`, `feature_map`, `approvals`
 - Projection is disposable; event log is not (ADR-006)
 - Postgres later behind the same repository interface
+
+## Runtime and repo boundaries (ADR-009)
+
+Kiln is **all TypeScript** and lives in **three repos**. The split follows deploy lifecycle, not shared types — types cross repos via a git dependency.
+
+| Repo | Runtime | Deploys to | Holds |
+|---|---|---|---|
+| `yky32/kiln` | — | web → Vercel | `docs/`, `docs/adr/`, `packages/types`, `web/` |
+| `yky32/kiln-core` | Bun + Hono | Mac mini | everything in "Components" above except the frontend |
+| `yky32/kiln-agent` | Node (Claude Agent SDK) | Mac mini, same host | builder / reviewer agents; `canUseTool` → core HTTP; hooks → core evidence API |
+
+**Direction of dependency:** agent → core → GitHub (read-only); web → core; agent and web import `@kiln/types`. Core never imports agent — it spawns it. Web and agent hold no GitHub credential.
+
+**Why all TypeScript:** the Claude Agent SDK — whose `canUseTool` and `hooks` are how ADR-004's v2 runtime enforcement is actually built — exists only in TS and Python. Web is already TS. pstack is TS. kiln-core needs nothing Python has.
+
+**Why not Next.js for core:** Vercel's ephemeral filesystem destroys the event log; serverless cannot hold the reconcile loop or the agent spawner; `git patch-id` needs a checkout. Next.js stays for web only.
 
 ### v2/v3 components (designed, not built)
 - **Journey runner** — executes a feature file's `Driving` steps and stores artifacts; closes the loop from "declared verified" to "proven verified"

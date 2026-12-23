@@ -8,6 +8,7 @@ Record of important technical and product decisions.
 |-----|----------|------|
 | 007 | Git Connector — GitHub → Kiln, read-only, webhook + reconcile | [`adr/ADR-007-git-connector.md`](./adr/ADR-007-git-connector.md) |
 | 008 | p-stack integration — agents never block, humans decide at the verdict; feature map, decision records, playbooks, patch-id rule | [`adr/ADR-008-p-stack-integration.md`](./adr/ADR-008-p-stack-integration.md) |
+| 009 | Repo split — three repos (kiln / kiln-core / kiln-agent), all TypeScript, types in the design repo; Next.js is web-only | [`adr/ADR-009-repo-split.md`](./adr/ADR-009-repo-split.md) |
 
 ADR-008 does **not** amend ADR-002. The human remains the only merge authority; the auto-merge lane is deferred to v3. What it changes is *where* the human's attention goes: decisions, proof, and blast radius at verdict time — never a question mid-build.
 
