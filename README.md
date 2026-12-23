@@ -1,6 +1,10 @@
 # Kiln
 
 <p align="center">
+  <img src="https://raw.githubusercontent.com/yky32/Kiln/main/assets/kiln-logo.jpg" alt="Kiln Logo" width="480">
+</p>
+
+<p align="center">
   <strong>Code, refined until green.</strong>
 </p>
 
