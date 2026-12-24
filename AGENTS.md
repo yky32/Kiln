@@ -73,9 +73,11 @@ The agent runtime is an **owned Harness SDK** (see `docs/SDK.md`) so model choic
 
 kiln-core's HTTP API follows RESTful standards: resources are named as nouns, routes use standard HTTP methods and status codes, representations are returned as JSON, and resource URLs identify the resource.
 
+Every path segment that names a resource is a plural noun (for example `/boards`, not `/board` or `/getBoard`). Paths do not use verbs. HTTP methods carry the action.
+
 Public hosting is `https://api.<domain>/...` with no `/api` suffix. New routes must not add a `/api` prefix.
 
-Current routes may still sit under `/api` until a separate change moves them. This note records the intended standard and does not itself move routes.
+Current routes may still differ until a separate change moves them. This note records the intended standard and does not itself move routes.
 
 ## Roadmap
 
