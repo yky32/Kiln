@@ -46,6 +46,8 @@ Enforcement lives in the **Kiln Harness SDK** (see `docs/SDK.md`).
 
 - Orchestrator starts and stops threads; Loop Engine never talks to models directly
 - Playbook Runner enforces stage order and required evidence
+  - Default playbook: `docs/playbooks/factory.md`
+  - Project-specific playbooks can extend or override it
 - Permission pipeline (hooks → deny → ask → mode → allow → callback) runs on every tool call
 - Confidence Evaluator decides handoff vs eligible-for-merge recommendation
 - Model routing is controlled inside the SDK
@@ -54,3 +56,8 @@ Enforcement lives in the **Kiln Harness SDK** (see `docs/SDK.md`).
 - Reporter pushes live stage, cost, and evidence to the dashboard
 
 UI boundaries remain for visibility; the SDK is the source of truth for what an agent is actually allowed to do.
+
+## Related
+
+- `docs/SDK.md` — full SDK design
+- `docs/playbooks/factory.md` — default factory playbook (stage order, evidence, when to ask human)

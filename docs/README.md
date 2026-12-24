@@ -16,3 +16,8 @@
 - [ROADMAP.md](./ROADMAP.md) — Phased roadmap
 - [DECISIONS.md](./DECISIONS.md) — Architecture decision records
 - [GLOSSARY.md](./GLOSSARY.md) — Terms and definitions
+
+## Agent Runtime
+
+- [SDK.md](./SDK.md) — Owned Kiln Harness SDK design (orchestrator, model router, permissions, confidence, reporter)
+- [playbooks/factory.md](./playbooks/factory.md) — Default factory playbook (stage order, required evidence, when to ask human)
