@@ -40,19 +40,29 @@ Kiln Dashboard / Loop Engine
 ## Core Concepts
 
 ### 1. Orchestrator (never call agents directly)
-The SDK owns an orchestration layer. Loop Engine talks only to the Orchestrator. The Orchestrator starts, messages, and stops agent threads (local or sandbox). This enables:
-- Parallel jobs without interference
-- Clean isolation (each thread gets its own worktree)
-- Uniform control regardless of which model is underneath
+The SDK owns an orchestration layer. Loop Engine talks only to the Orchestrator.
+
+The Orchestrator:
+- Starts, messages, and stops agent threads
+- Assigns each thread its own worktree (or cloud sandbox)
+- Routes model choice through the Model Router
+- Enforces one writer per worktree
+- Allows parallel jobs without interference
+
+This is the equivalent of T3 Code's role in Marshal Factory. Direct model calls from the Loop Engine are forbidden.
 
 ### 2. Structured Playbooks
-Every work item follows a playbook that defines:
-- Stage order: triage → investigate → implement → verify → PR / CI → (handoff or merge)
-- Required evidence at each stage
-- When the agent must ask instead of guess
-- Confidence criteria for handoff
+Every work item follows a playbook that defines stage order, required evidence, and when the agent must ask instead of guess.
 
-Playbooks are versioned and project-specific. The SDK enforces them; agents cannot skip stages.
+See `docs/playbooks/factory.md` for the default playbook.
+
+The Playbook Runner:
+- Loads the playbook for the work item
+- Blocks advancement until required evidence is present
+- Injects the current stage constraints into the agent context
+- Records stage transitions via the Reporter
+
+Agents cannot skip stages. Project-specific playbooks can extend or override the default.
 
 ### 3. Agent Loop
 Model decides next action; SDK executes tools and feeds results back until the model stops calling tools or the playbook ends the stage.
@@ -75,45 +85,62 @@ Example routing rules (configurable):
 - Cost / latency budget per role or work item
 
 ### 6. Confidence Evaluator
-After verification, the agent (or a dedicated evaluator) reports confidence:
-- High confidence + green checks + no blockers → eligible for auto-merge lane (v3, opt-in)
-- Low confidence, open questions, or policy violation → handoff to human with clear reason
+After the Verify stage, confidence is evaluated:
 
-The human always remains the final merge authority unless the repo explicitly opts into the narrow auto-merge lane.
+- Acceptance criteria fully met?
+- All checks green at current head?
+- Open questions or unresolved comments?
+- Diff within expected blast radius?
 
-### 7. Reporter
-Streams live progress to the Loop Engine / Dashboard:
+**Outcomes:**
+- High confidence + green + no blockers → eligible for the narrow auto-merge lane (v3, opt-in per repo)
+- Otherwise → handoff to human with a clear summary and reason
+
+Human remains the final merge authority unless the repo has explicitly enabled the auto-merge lane.
+
+### 7. Reporter (real-time panel)
+Streams live progress to the Loop Engine and Dashboard:
+
 - Current stage
 - Subagents in flight
-- Token / cost usage
+- Token and cost usage (per turn and cumulative)
 - Evidence artifacts
-- Blockers
+- Blockers and open questions
+- Confidence score (when available)
 
-Dashboard updates in real time without page reload.
+Dashboard updates in real time. No manual refresh required.
 
-### 8. Hooks
+### 8. Isolation (worktree / sandbox)
+- Every work item receives its own git worktree (or cloud sandbox)
+- Agents never write directly to the default branch
+- Concurrent jobs cannot share mutable state unless explicitly coordinated
+- Orchestrator is responsible for creating, cleaning up, and isolating worktrees
+- Cloud sandbox support (similar to Modal) is optional but designed in from the start
+
+### 9. Hooks
 Lifecycle interception points:
 - `PreToolUse` — routing decision, audit, block dangerous commands
 - `PostToolUse` — log evidence, update loop state
-- `UserPromptSubmit` — inject Kiln context (current work item, role, constraints, playbook)
+- `UserPromptSubmit` — inject Kiln context (current work item, role, constraints, playbook stage)
 - `Stop` / `SubagentStart` / `SubagentStop`
 
-### 9. Sessions
+### 10. Sessions
 - Session ID + resume / fork
 - Persist enough state to continue an interrupted factory loop
 - Subagents get fresh isolated context; only final result returns to parent
 
-### 10. Tools
+### 11. Tools
 Built-in: `Read`, `Write`, `Edit`, `Bash`, `Glob`, `Grep`
-Kiln-specific: update loop state, record evidence, request human approval, fetch work item context, report confidence
+Kiln-specific: update loop state, record evidence, request human approval, fetch work item context, report confidence, advance playbook stage
 
 ## Integration with Kiln
 
 - SDK is the **only** place agents execute
-- Loop Engine calls the Orchestrator; SDK reports back evidence, stage, confidence, and state changes via Reporter
-- Role boundaries and approval gates are enforced inside the SDK (not only in the UI)
+- Loop Engine calls the Orchestrator only
+- SDK reports back evidence, stage, confidence, and state changes via Reporter
+- Role boundaries and approval gates are enforced inside the SDK
 - Model routing decisions can be influenced by Kiln metadata (role, loop count, cost budget)
-- Playbooks are loaded from the project and enforced by the Playbook Runner
+- Playbooks are loaded from the project (default: `docs/playbooks/factory.md`) and enforced by the Playbook Runner
 
 ## Non-goals (early versions)
 
@@ -126,7 +153,9 @@ Kiln-specific: update loop state, record evidence, request human approval, fetch
 1. Minimal Agent Loop + Tool execution
 2. Permission pipeline skeleton
 3. Model Router interface (pluggable providers)
-4. Orchestrator + Reporter stubs
-5. Playbook Runner (stage enforcement)
-6. Session persistence
-7. Wire into Kiln Loop Engine
+4. Orchestrator + worktree isolation
+5. Reporter stubs (live stage + cost)
+6. Playbook Runner (load + enforce `docs/playbooks/factory.md`)
+7. Confidence Evaluator
+8. Session persistence
+9. Wire into Kiln Loop Engine
