@@ -4,13 +4,21 @@ Owned, customizable agent harness SDK for Kiln.
 
 **Goal:** A self-built runtime that powers the Software Factory loop, with full control over model routing, permissions, isolation, and session management. Designed so Kiln's agent layer is not easily replaceable by an external SDK.
 
-Inspired by patterns from Marshal Factory (T3 Code orchestrator + PStack playbooks) and Claude Agent SDK, but fully owned and model-agnostic.
+## Pattern Reference Only
+
+The Claude Agent SDK is used **only as a pattern reference** (Agent Loop, permission pipeline order, hooks, sessions, subagents). Kiln does **not** depend on the Claude runtime or Claude models.
+
+Any OpenAI-compatible or custom provider can be plugged in. First supported providers:
+
+- **z.ai** (primary)
+- **Grok** (via x-oauth)
+- Local (Ollama) and other remote providers later
 
 ## Why Own It
 
 | Requirement | Why external SDKs fall short |
 |-------------|------------------------------|
-| Switch LLM providers (Grok, z.ai, local, remote) | Most agent SDKs lock to one vendor |
+| Switch LLM providers (z.ai, Grok, local, remote) | Most agent SDKs lock to one vendor |
 | Control routing logic | Need per-role / per-task / cost / latency decisions |
 | Deep Kiln integration | Evidence, roles, loop state, approval gates must be first-class |
 | Not easily replaceable | Proprietary routing + Kiln-specific tools + session model |
@@ -34,7 +42,7 @@ Kiln Dashboard / Loop Engine
    ├─ Subagents (isolated context)
    └─ Isolation (worktree / sandbox)
          ↓
-   LLM Providers (Grok, z.ai, local Ollama, others)
+   LLM Providers (z.ai, Grok, local Ollama, others)
 ```
 
 ## Core Concepts
@@ -67,6 +75,8 @@ Agents cannot skip stages. Project-specific playbooks can extend or override the
 ### 3. Agent Loop
 Model decides next action; SDK executes tools and feeds results back until the model stops calling tools or the playbook ends the stage.
 
+The loop is provider-agnostic. It only calls the Model Router, which returns a response from whichever provider is selected.
+
 ### 4. Permission Pipeline (fixed order)
 1. Hooks (`PreToolUse` can hard-deny)
 2. Deny rules
@@ -78,10 +88,14 @@ Model decides next action; SDK executes tools and feeds results back until the m
 ### 5. Model Router
 Central place that chooses which model runs for a given turn or subagent.
 
+**First providers:**
+- z.ai (default for coding tasks)
+- Grok (via x-oauth)
+
 Example routing rules (configurable):
-- Builder coding → strong remote model (Grok / z.ai)
-- Quick classification / summarisation → cheap / local model
-- Long context review → large-context model
+- Builder coding → z.ai or Grok
+- Quick classification / summarisation → cheaper model or local
+- Long context review → large-context model from available providers
 - Cost / latency budget per role or work item
 
 ### 6. Confidence Evaluator
@@ -147,15 +161,18 @@ Kiln-specific: update loop state, record evidence, request human approval, fetch
 - Full MCP compatibility (can be added later)
 - Multi-tenant isolation beyond worktree/sandbox
 - Broad auto-merge (only narrow, opt-in lane later)
+- Dependency on Claude Agent SDK runtime
 
 ## Next Steps
 
-1. Minimal Agent Loop + Tool execution
-2. Permission pipeline skeleton
-3. Model Router interface (pluggable providers)
-4. Orchestrator + worktree isolation
-5. Reporter stubs (live stage + cost)
-6. Playbook Runner (load + enforce `docs/playbooks/factory.md`)
-7. Confidence Evaluator
-8. Session persistence
-9. Wire into Kiln Loop Engine
+1. Provider interface + z.ai adapter (first)
+2. Grok (x-oauth) adapter
+3. Minimal Agent Loop + Tool execution
+4. Permission pipeline skeleton
+5. Model Router (z.ai / Grok)
+6. Orchestrator + worktree isolation
+7. Reporter stubs (live stage + cost)
+8. Playbook Runner (load + enforce `docs/playbooks/factory.md`)
+9. Confidence Evaluator
+10. Session persistence
+11. Wire into Kiln Loop Engine
