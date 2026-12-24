@@ -8,16 +8,21 @@ Glassmorphism — dark charcoal background, frosted glass cards, soft orange glo
 
 ## Run
 
+The board is a client of `kiln-core`. Start core first, then:
+
 ```bash
 cd web
 npm install
-npm run dev
+npm run dev -- -p 3470
 ```
 
-Open http://localhost:3000
+Open http://localhost:3470. Core allows this origin by default (`CORS_ORIGIN`). The board polls `GET /api/board` every 15 seconds (`NEXT_PUBLIC_CORE_URL`, default `http://localhost:8787`).
+
+The factory slice walkthrough is in [docs/FACTORY.md](../docs/FACTORY.md).
 
 ## Current
 
 - Factory loop visualization
-- Mock work items with status, loop count, and role
-- Role indicator in header
+- Live work items from kiln-core: status, loop count, events, metrics
+- Links to the GitHub pull request
+- Human merge stays on GitHub

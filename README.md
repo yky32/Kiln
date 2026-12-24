@@ -67,6 +67,8 @@ It keeps the factory fast while keeping humans in control of what actually gets 
 Early stage.  
 Currently focused on the PR Review Loop and basic harness visibility.
 
+To run the thin factory slice (issue → agent job → PR → board → human merge), see [docs/FACTORY.md](./docs/FACTORY.md).
+
 ## Contributing
 
 This project is in early development. Issues and discussions are welcome.
