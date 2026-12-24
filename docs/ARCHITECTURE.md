@@ -8,7 +8,7 @@ System architecture for Kiln. Sources of decision: ADR-001 through ADR-009 in `a
                          ┌─────────────────────────────────────────┐
                          │  GitHub (source of truth)           │
                          │  PRs · check runs · reviews · merges  │
-                         └────────────────────────┬───────────────┘
+                         └────────────────────────┬────────────────┘
                                         │ webhook        ▲ reconcile
                                         ▼                │
                          ┌────────────────────────┴───────────────┐
@@ -20,13 +20,15 @@ System architecture for Kiln. Sources of decision: ADR-001 through ADR-009 in `a
    │ Frontend         │    │  Loop Engine                         │
    │ Dashboard        │◄───│  apply(event) · reconcile            │
    │ Feature map view │    │  green verdict · patch-id rule      │
-   │ Decision index   │    └──────────────────────────────────────┘
+   │ Decision index   │    └────────────────────────────────────┘
    └──────────────────┘                    │
                                         ▼
                          ┌─────────────────────────────────────────┐
                          │  Kiln Harness SDK (owned)            │
+                         │  Orchestrator · Playbook Runner       │
                          │  Agent Loop · Permission Pipeline    │
-                         │  Model Router · Tools · Sessions     │
+                         │  Model Router · Confidence Evaluator │
+                         │  Reporter · Tools · Sessions         │
                          │  Isolation · Subagents                │
                          └─────────────────────────────────────────┘
                                         │
@@ -40,6 +42,7 @@ System architecture for Kiln. Sources of decision: ADR-001 through ADR-009 in `a
 - Shows factory loop status per work item
 - Displays role-based actions
 - Feature map view, Decision index
+- Real-time updates from Reporter (stage, cost, subagents, confidence)
 - Built with Next.js + Tailwind + Glassmorphism
 
 ### Git Connector
@@ -48,13 +51,15 @@ System architecture for Kiln. Sources of decision: ADR-001 through ADR-009 in `a
 
 ### Loop Engine
 - State transitions, loop count, green verdict, patch-id rule
-- Calls into the Harness SDK when agents need to act
+- Calls the Orchestrator when agents need to act
+- Receives live updates via Reporter
 
 ### Kiln Harness SDK
 - Owned agent runtime (see `docs/SDK.md`)
-- Agent loop, permission pipeline, model router
+- Orchestrator, Playbook Runner, Agent Loop, Permission Pipeline
+- Model Router, Confidence Evaluator, Reporter
 - Tools, sessions, subagents, isolation
-- Reports evidence and state changes back to the Loop Engine
+- Reports evidence, stage, confidence, and state changes back to the Loop Engine
 
 ### Data Store
 - SQLite v1: work_items, loop_events, evidence, decision_records, feature_map, approvals
@@ -69,9 +74,10 @@ System architecture for Kiln. Sources of decision: ADR-001 through ADR-009 in `a
 
 ## Principles
 
-- Visibility first
-- Evidence required to progress
+- Visibility first (real-time via Reporter)
+- Evidence required to progress (playbook-enforced)
 - Agents never block on a human. The human decides at the verdict.
 - Human remains the merge authority
 - Least privilege for agents
 - Model choice and routing stay under our control
+- Orchestrator is the only entry point to agents

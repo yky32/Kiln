@@ -16,29 +16,33 @@
 - **Branch-per-item convention**
 - **Git Connector** (ADR-007)
 - **Feature map / Verification checker / Decision index** (ADR-008)
-- **Kiln Harness SDK v0** — minimal Agent Loop + Permission pipeline + Model Router interface
+- **Kiln Harness SDK v0** — minimal Agent Loop + Permission pipeline + Model Router interface + Orchestrator stub + Reporter stub
+- Basic playbook structure (stage order defined)
 
 ## v2 — Agent Integration
 - Full Harness SDK: sessions, subagents, worktree isolation, hooks
+- Playbook Runner enforcing stage order + required evidence
+- Confidence Evaluator (handoff vs eligible recommendation)
 - Connect real CI results
 - AI review hooks
 - Least-privilege tool access enforced in SDK
 - Human approval service
 - Model routing rules (per role / cost / latency)
+- Real-time Reporter streaming to dashboard
 - Journey runner
 - Playbook enforcement
 - Rules ladder detector
 
 ## v3 — Factory
 - Multi-item board
-- Concurrent agent coordination
-- Metrics (loop count, time to green)
+- Concurrent agent coordination via Orchestrator
+- Metrics (loop count, time to green, cost per item)
 - Audit log
-- Configurable harness rules
-- Auto-merge lane (narrow, opt-in)
+- Configurable harness rules + playbooks
+- Narrow auto-merge lane (opt-in, confidence + green checks + no blockers required)
 
 ## Non-goals (early)
-- Auto-merge
+- Broad auto-merge
 - Full multi-tenant auth
 - Production deploy orchestration
 - Replacing existing CI systems

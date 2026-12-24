@@ -8,7 +8,7 @@ Build **Kiln** — a visualization and control system for AI Software Factories.
 
 Core idea: Factory-style delivery loops + harness engineering (constraints, isolation, approval gates, role boundaries).
 
-The agent runtime is an **owned Harness SDK** (see `docs/SDK.md`) so model choice, routing, and enforcement stay under our control and are tightly integrated with Kiln.
+The agent runtime is an **owned Harness SDK** (see `docs/SDK.md`) so model choice, routing, and enforcement stay under our control and are tightly integrated with Kiln. Patterns drawn from Marshal Factory (orchestrator layer, structured playbooks, confidence-based handoff, real-time reporter) are adapted into the owned SDK.
 
 ## Current Status
 
@@ -34,7 +34,7 @@ The agent runtime is an **owned Harness SDK** (see `docs/SDK.md`) so model choic
 | Frontend | Next.js (App Router) + TypeScript | Primary UI, lives in `web/` |
 | Styling | Tailwind CSS + Glassmorphism | See DESIGN.md |
 | Core | Bun/Hono or Node | Loop Engine, Git Connector |
-| Agent Runtime | Kiln Harness SDK (owned) | Model-agnostic, routing, permissions |
+| Agent Runtime | Kiln Harness SDK (owned) | Orchestrator, playbooks, model-agnostic routing, permissions, confidence, reporter |
 | Database | SQLite → PostgreSQL | Later |
 | Deployment | Vercel (web) + Mac mini (core/agent) | |
 
@@ -50,10 +50,14 @@ The agent runtime is an **owned Harness SDK** (see `docs/SDK.md`) so model choic
    - Human (only can merge / approve high-risk actions)
 
 3. **Harness SDK**
+   - Orchestrator (never call agents directly)
+   - Structured playbooks (stage order + evidence)
    - Agent loop
    - Permission pipeline
    - Model router (Grok / z.ai / local / remote)
-   - Isolation (worktrees)
+   - Confidence Evaluator
+   - Reporter (live stage / cost / evidence)
+   - Isolation (worktrees / sandboxes)
    - Sessions + subagents
 
 ## Coding Conventions
@@ -81,8 +85,8 @@ Canonical roadmap is `docs/ROADMAP.md`.
 ## Safety / Boundaries
 
 - Do not implement actual git merge or destructive operations without approval gates
-- Agents run through the Harness SDK only
-- Human approval is always required for merge
+- Agents run through the Harness SDK only (via Orchestrator)
+- Human approval is always required for merge (except narrow opt-in auto-merge lane later)
 
 ---
 
