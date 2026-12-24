@@ -13,6 +13,7 @@
 - [HARNESS.md](./HARNESS.md) — Harness engineering principles
 - [ARCHITECTURE.md](./ARCHITECTURE.md) — System architecture
 - [DATA_MODEL.md](./DATA_MODEL.md) — Data model sketch
+- [FACTORY.md](./FACTORY.md) — Thin end-to-end factory slice (issue → job → PR → board → human merge)
 - [ROADMAP.md](./ROADMAP.md) — Phased roadmap
 - [DECISIONS.md](./DECISIONS.md) — Architecture decision records
 - [GLOSSARY.md](./GLOSSARY.md) — Terms and definitions
