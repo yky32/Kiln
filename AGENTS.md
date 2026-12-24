@@ -69,6 +69,14 @@ The agent runtime is an **owned Harness SDK** (see `docs/SDK.md`) so model choic
 - Feature branches
 - Keep Glassmorphism tokens consistent
 
+## HTTP API
+
+kiln-core's HTTP API follows RESTful standards: resources are named as nouns, routes use standard HTTP methods and status codes, representations are returned as JSON, and resource URLs identify the resource.
+
+Public hosting is `https://api.<domain>/...` with no `/api` suffix. New routes must not add a `/api` prefix.
+
+Current routes may still sit under `/api` until a separate change moves them. This note records the intended standard and does not itself move routes.
+
 ## Roadmap
 
 Canonical roadmap is `docs/ROADMAP.md`.
