@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState } from "react";
-import type { BoardResponse, UseCase } from "@kiln/types";
+import type { BoardResponse, SignInOptions, UseCase } from "@kiln/types";
 import { SignIn } from "../components/SignIn";
 import { UseCaseForm } from "../components/UseCaseForm";
 import { clearSession, readSession, writeSession, type StoredSession } from "../lib/session";
@@ -60,15 +60,95 @@ async function readError(response: Response): Promise<string> {
   }
 }
 
+function sessionFromBody(body: { token: string; session: { id: string; displayName: string; githubLogin: string | null } }): StoredSession {
+  return {
+    token: body.token,
+    displayName: body.session.displayName,
+    sessionId: body.session.id,
+    githubLogin: body.session.githubLogin,
+  };
+}
+
 export default function Home() {
   const [session, setSession] = useState<StoredSession | null>(null);
   const [ready, setReady] = useState(false);
   const [board, setBoard] = useState<Board | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [signInOptions, setSignInOptions] = useState<SignInOptions | null>(null);
+  const [signInError, setSignInError] = useState<string | null>(null);
 
   useEffect(() => {
-    setSession(readSession());
-    setReady(true);
+    let cancelled = false;
+
+    async function boot() {
+      const params = new URLSearchParams(window.location.search);
+      const ticket = params.get("githubTicket");
+      const returnedError = params.get("signInError");
+      if (ticket || returnedError) {
+        window.history.replaceState({}, "", window.location.pathname);
+      }
+      if (returnedError) setSignInError(returnedError);
+
+      try {
+        const health = await fetch(`${CORE_URL}/health`);
+        if (health.ok) {
+          const body = (await health.json()) as { signIn?: SignInOptions };
+          if (!cancelled) setSignInOptions(body.signIn ?? { github: false, local: false });
+        } else if (!cancelled) {
+          setSignInError("kiln-core is unavailable.");
+        }
+      } catch {
+        if (!cancelled) setSignInError("kiln-core is unavailable.");
+      }
+
+      if (ticket) {
+        try {
+          const response = await fetch(`${CORE_URL}/sessions`, {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ ticket }),
+          });
+          if (!response.ok) throw new Error(await readError(response));
+          const next = sessionFromBody(await response.json());
+          writeSession(next);
+          if (!cancelled) setSession(next);
+        } catch (err) {
+          if (!cancelled) setSignInError(err instanceof Error ? err.message : String(err));
+        }
+        if (!cancelled) setReady(true);
+        return;
+      }
+
+      const stored = readSession();
+      if (stored) {
+        try {
+          const response = await fetch(`${CORE_URL}/sessions/${stored.sessionId}`, {
+            headers: { authorization: `Bearer ${stored.token}` },
+          });
+          if (response.ok) {
+            const current = (await response.json()) as { id: string; displayName: string; githubLogin: string | null };
+            const next = {
+              token: stored.token,
+              displayName: current.displayName,
+              sessionId: current.id,
+              githubLogin: current.githubLogin,
+            };
+            writeSession(next);
+            if (!cancelled) setSession(next);
+          } else {
+            clearSession();
+          }
+        } catch {
+          if (!cancelled) setSession(stored);
+        }
+      }
+      if (!cancelled) setReady(true);
+    }
+
+    void boot();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const activeRun = useMemo(
@@ -108,6 +188,12 @@ export default function Home() {
   if (!session) {
     return (
       <SignIn
+        options={signInOptions}
+        error={signInError}
+        onGitHubSignIn={() => {
+          const returnTo = window.location.origin;
+          window.location.href = `${CORE_URL}/github-authorizations?returnTo=${encodeURIComponent(returnTo)}`;
+        }}
         onSignedIn={async ({ displayName }) => {
           const response = await fetch(`${CORE_URL}/sessions`, {
             method: "POST",
@@ -115,8 +201,7 @@ export default function Home() {
             body: JSON.stringify({ displayName }),
           });
           if (!response.ok) throw new Error(await readError(response));
-          const body = (await response.json()) as { token: string; session: { displayName: string } };
-          const next = { token: body.token, displayName: body.session.displayName };
+          const next = sessionFromBody(await response.json());
           writeSession(next);
           setSession(next);
         }}
@@ -156,6 +241,7 @@ export default function Home() {
         <div className="glass-subtle mt-auto space-y-3 p-3.5 text-xs text-zinc-400">
           <div>
             <div className="text-zinc-200">{session.displayName}</div>
+            {session.githubLogin && <div className="text-zinc-500">@{session.githubLogin}</div>}
             <button
               type="button"
               className="mt-1 text-zinc-500 hover:text-orange-300"
