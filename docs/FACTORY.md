@@ -1,29 +1,34 @@
-# Factory slice (v0)
+# Factory slice
 
-One thin end-to-end loop. Limited on purpose: one target repo, z.ai only, current kiln-agent tools, no auto-merge.
+The factory starts from a signed-in person on the web app. Human merge stays on GitHub. Kiln never merges.
 
-**Issue with acceptance examples → kiln-agent job in its own worktree → pull request → board shows building / CI / review / green → human merges by hand.**
+**Sign in → submit a use case → factory starts → board shows progress before a PR exists → PR is linked when it opens → human merges by hand.**
+
+This slice is thin on purpose: one target repo, z.ai only, current kiln-agent tools, local operator sign-in.
 
 ## What you need
 
 Three clones side by side:
 
 - `Kiln` — this repo, including `web/`
-- `kiln-core` — board API
+- `kiln-core` — board API and factory start
 - `kiln-agent` — worker
 
 Also: Bun, Node 22+, `gh` logged in, and a z.ai key.
 
 The first target is **`yky32/kiln-core`**. It already has CI, so a PR can move past `building`. `kiln-agent` has no CI yet, so its own PRs cannot turn green.
 
-## 1. Start the board
+## 1. Start core and the board
 
 ```bash
-# Terminal 1 — record
+# Terminal 1 — record and factory start
 cd kiln-core
 bun install
 GITHUB_TOKEN=$(gh auth token) GITHUB_WEBHOOK_SECRET=dev \
-GITHUB_REPOS=yky32/kiln-core bun run src/server.ts
+GITHUB_REPOS=yky32/kiln-core \
+KILN_AGENT_DIR=../kiln-agent KILN_REPO_DIR=../kiln-core \
+ZAI_API_KEY=your-key \
+bun run src/server.ts
 
 # Terminal 2 — window. Port 3470 is required by core CORS.
 cd Kiln/web
@@ -31,40 +36,42 @@ npm install
 npm run dev -- -p 3470
 ```
 
-Open http://localhost:3470. The board stays empty until a tracked repo has an open PR.
+Open http://localhost:3470. Sign in with a local operator name. The board can show factory runs before any pull request exists.
 
-## 2. Write the job as a GitHub issue
+`KILN_AGENT_DIR` defaults to `../kiln-agent` next to the core process. `KILN_REPO_DIR` is the clone the agent will work in.
 
-On `yky32/kiln-core`, open an issue that includes:
+## 2. Submit a use case
 
-- the problem
-- **Acceptance examples** — a heading plus 1–5 list items
-- what is out of scope
+On the board, enter a request such as:
 
-`kiln-agent` refuses to start without those examples.
+> I want to build a user registration referencing an Uber-like app
 
-## 3. Run the job
+Acceptance examples are optional. If you leave them empty, the factory writes defaults so the builder can start.
 
-```bash
-cd kiln-agent
-npm install
-export ZAI_API_KEY=your-key
-npm run job -- --issue 12 --dir ../kiln-core
-```
+The web app posts `POST /use-cases` to kiln-core. Core records the use case, starts kiln-agent, and the board shows the run immediately.
 
-The command reads the issue, adds a worktree on `agent/issue-12`, runs the builder, runs tests, pushes, and opens a PR. It never merges.
+## 3. Watch the run, then the pull request
 
-Default `--repo` is `yky32/kiln-core`. Chat (`npm run chat`) is still there for trying the worker; it is not the factory path.
+kiln-agent:
 
-## 4. Watch the board, then merge by hand
+1. Reads the use case from core
+2. Opens a GitHub issue for that request
+3. Works in its own worktree
+4. Reports stage events to core
+5. Commits, pushes, and opens a pull request
+6. Stops. It never merges.
 
-After the PR opens:
+The board shows those stages before the pull request exists. When the pull request opens, the run links it. After reconcile, the pull request also appears as a work item.
 
-```bash
-curl -X POST http://localhost:8787/api/reconcile
-```
-
-Or wait for the next reconcile (5 minutes by default).
+| Use case status | Meaning |
+|---|---|
+| `queued` | Waiting for the current factory run to finish |
+| `starting` | Core is starting kiln-agent |
+| `building` | The builder is writing the change |
+| `testing` | Local tests are running |
+| `opening_pr` | The job is pushing and opening the pull request |
+| `pr_open` | The pull request is linked |
+| `failed` | The run stopped; the board shows the error |
 
 | Board status | Meaning |
 |---|---|
@@ -78,10 +85,13 @@ Green needs an approving review from someone who did **not** author the PR. If `
 
 You merge on GitHub. Kiln does not merge.
 
+The older path still works: write a GitHub issue with acceptance examples, then `npm run job -- --issue N` from kiln-agent.
+
 ## Still missing after this slice
 
-- Agent progress on the board **before** a PR exists
+- Hosted GitHub sign-in
+- Swimlane, state diagram, and MTR-style live stream
+- Pull request graph
+- AI reviewer
 - Automatic fix loops when CI fails or review requests changes
-- Starting a job from the board
-- Business request / acceptance as its own object
-- Compact, MCP, permissions, RAG, a second model provider
+- Human review surface on the board

@@ -185,6 +185,71 @@ type Approval = {
 }
 ```
 
+## Session
+
+Local operator sign-in for the first factory slice. Hosted GitHub sign-in is a later step.
+
+```ts
+type Session = {
+  id: string
+  displayName: string
+  createdAt: string
+}
+```
+
+## UseCase
+
+A person's request. The board shows it before a pull request exists.
+
+```ts
+type UseCaseStatus =
+  | 'queued' | 'starting' | 'building' | 'testing'
+  | 'opening_pr' | 'pr_open' | 'failed'
+
+type UseCase = {
+  id: string
+  request: string
+  acceptanceExamples: string[]
+  requestedBy: string
+  repo: string
+  status: UseCaseStatus
+  stage: string
+  issueNumber: number | null
+  issueUrl: string | null
+  prNumber: number | null
+  prUrl: string | null
+  error: string | null
+  runId: string | null
+  createdAt: string
+  updatedAt: string
+}
+```
+
+## FactoryRun
+
+One attempt by kiln-agent to work a use case. Core starts the run. The agent reports stage events. The run never merges.
+
+```ts
+type FactoryRun = {
+  id: string
+  useCaseId: string
+  status: UseCaseStatus
+  stage: string
+  error: string | null
+  startedAt: string
+  updatedAt: string
+}
+
+type RunEvent = {
+  id: string
+  runId: string
+  useCaseId: string
+  stage: string
+  note?: string
+  createdAt: string
+}
+```
+
 ## Notes
 
 - Keep models simple at first
