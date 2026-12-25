@@ -1,8 +1,11 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useState } from "react";
-import type { BoardResponse } from "@kiln/types";
+import { useEffect, useMemo, useState } from "react";
+import type { BoardResponse, UseCase } from "@kiln/types";
+import { SignIn } from "../components/SignIn";
+import { UseCaseForm } from "../components/UseCaseForm";
+import { clearSession, readSession, writeSession, type StoredSession } from "../lib/session";
 
 const LoopScene = dynamic(() => import("../components/LoopScene"), {
   ssr: false,
@@ -24,6 +27,16 @@ const STATUS_STYLE: Record<string, string> = {
   merged_out_of_band: "bg-amber-500/15 text-amber-300 border-amber-500/30",
 };
 
+const USE_CASE_STYLE: Record<string, string> = {
+  queued: "bg-zinc-500/15 text-zinc-300 border-zinc-500/30",
+  starting: "bg-orange-500/15 text-orange-300 border-orange-500/30",
+  building: "bg-zinc-500/15 text-zinc-300 border-zinc-500/30",
+  testing: "bg-sky-500/15 text-sky-300 border-sky-500/30",
+  opening_pr: "bg-violet-500/15 text-violet-300 border-violet-500/30",
+  pr_open: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30",
+  failed: "bg-red-500/15 text-red-300 border-red-500/30",
+};
+
 const STATUS_ORDER = ["green", "building", "ci", "review", "merged_out_of_band", "stopped", "merged"];
 
 function hoursSince(iso: string | null): string | null {
@@ -38,21 +51,83 @@ function fmtDuration(h: number): string {
   return `${Math.floor(h)}h ${Math.round((h % 1) * 60)}m`;
 }
 
+async function readError(response: Response): Promise<string> {
+  try {
+    const body = (await response.json()) as { error?: string };
+    return body.error ?? `Request failed (${response.status})`;
+  } catch {
+    return `Request failed (${response.status})`;
+  }
+}
+
 export default function Home() {
+  const [session, setSession] = useState<StoredSession | null>(null);
+  const [ready, setReady] = useState(false);
   const [board, setBoard] = useState<Board | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    let alive = true;
-    const load = () => fetch(`${CORE_URL}/api/board`).then((r) => r.json()).then((b) => { if (alive) { setBoard(b); setError(null); } }).catch((e) => { if (alive) setError(String(e)); });
-    load();
-    const t = setInterval(load, 15_000);
-    return () => { alive = false; clearInterval(t); };
+    setSession(readSession());
+    setReady(true);
   }, []);
+
+  const activeRun = useMemo(
+    () => (board?.useCases ?? []).some((item) => !["pr_open", "failed"].includes(item.status)),
+    [board],
+  );
+
+  useEffect(() => {
+    if (!session) return;
+    let alive = true;
+    const load = () =>
+      fetch(`${CORE_URL}/boards`)
+        .then((r) => r.json())
+        .then((b: Board) => {
+          if (alive) {
+            setBoard({
+              ...b,
+              useCases: b.useCases ?? [],
+              runEvents: b.runEvents ?? [],
+            });
+            setError(null);
+          }
+        })
+        .catch((e) => {
+          if (alive) setError(String(e));
+        });
+    load();
+    const t = setInterval(load, activeRun ? 3_000 : 15_000);
+    return () => {
+      alive = false;
+      clearInterval(t);
+    };
+  }, [session, activeRun]);
+
+  if (!ready) return null;
+
+  if (!session) {
+    return (
+      <SignIn
+        onSignedIn={async ({ displayName }) => {
+          const response = await fetch(`${CORE_URL}/sessions`, {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ displayName }),
+          });
+          if (!response.ok) throw new Error(await readError(response));
+          const body = (await response.json()) as { token: string; session: { displayName: string } };
+          const next = { token: body.token, displayName: body.session.displayName };
+          writeSession(next);
+          setSession(next);
+        }}
+      />
+    );
+  }
 
   const m = board?.metrics;
   const sorted = [...(board?.items ?? [])].sort((a, b) => STATUS_ORDER.indexOf(a.status) - STATUS_ORDER.indexOf(b.status));
   const oldestGreen = m?.inGreen.map((i) => i.greenAt).filter(Boolean).sort()[0] ?? null;
+  const useCases = board?.useCases ?? [];
 
   const metrics = m
     ? [
@@ -65,7 +140,7 @@ export default function Home() {
 
   return (
     <div className="flex min-h-screen gap-4 p-4">
-      <aside className="glass flex w-60 shrink-0 flex-col p-6">
+      <aside className="glass sticky top-4 flex h-[calc(100vh-2rem)] w-60 shrink-0 flex-col overflow-y-auto p-6">
         <div className="mb-12 flex items-center gap-3.5">
           <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-orange-400 to-orange-600 text-sm font-bold shadow-lg shadow-orange-500/40">K</div>
           <div>
@@ -78,7 +153,21 @@ export default function Home() {
             <div key={item} className={`nav-item rounded-xl px-4 py-2.5 ${i === 0 ? "active" : "text-zinc-400"}`}>{item}</div>
           ))}
         </nav>
-        <div className="glass-subtle mt-auto p-3.5 text-xs text-zinc-400">
+        <div className="glass-subtle mt-auto space-y-3 p-3.5 text-xs text-zinc-400">
+          <div>
+            <div className="text-zinc-200">{session.displayName}</div>
+            <button
+              type="button"
+              className="mt-1 text-zinc-500 hover:text-orange-300"
+              onClick={() => {
+                clearSession();
+                setSession(null);
+                setBoard(null);
+              }}
+            >
+              Sign out
+            </button>
+          </div>
           <div className="flex items-center gap-2">
             <span className={`h-2 w-2 rounded-full ${board?.live ? "animate-pulse bg-emerald-400" : "bg-amber-400"}`} />
             {board?.live ? "Connected to GitHub" : "GitHub not configured"}
@@ -90,7 +179,7 @@ export default function Home() {
         <header className="flex items-end justify-between">
           <div>
             <h1 className="text-4xl font-semibold tracking-tight">Overview</h1>
-            <p className="mt-1.5 text-sm text-zinc-400">Loop state projected from GitHub — nothing ships until green</p>
+            <p className="mt-1.5 text-sm text-zinc-400">Submit a use case, watch the factory, merge only after green</p>
           </div>
           <div className={`glass-subtle flex items-center gap-2 px-4 py-2 text-xs ${board?.live ? "text-zinc-300" : "text-amber-300"}`}>
             <span className={`h-1.5 w-1.5 rounded-full ${board?.live ? "bg-emerald-400" : "bg-amber-400"}`} />
@@ -101,6 +190,75 @@ export default function Home() {
         {error && (
           <div className="glass border-red-500/30 p-4 text-sm text-red-300">Board unavailable: {error}</div>
         )}
+
+        <UseCaseForm
+          onSubmit={async ({ request, acceptanceExamples }) => {
+            const response = await fetch(`${CORE_URL}/use-cases`, {
+              method: "POST",
+              headers: {
+                "content-type": "application/json",
+                authorization: `Bearer ${session.token}`,
+              },
+              body: JSON.stringify({ request, acceptanceExamples }),
+            });
+            if (response.status === 401) {
+              clearSession();
+              setSession(null);
+              throw new Error("Sign in again to start the factory.");
+            }
+            if (!response.ok) throw new Error(await readError(response));
+            const created = (await response.json()) as UseCase;
+            setBoard((current) =>
+              current
+                ? { ...current, useCases: [created, ...current.useCases.filter((item) => item.id !== created.id)] }
+                : current,
+            );
+          }}
+        />
+
+        <section className="glass p-6">
+          <div className="mb-4 flex items-center justify-between">
+            <div className="text-[11px] uppercase tracking-widest text-zinc-400">Factory runs</div>
+            <div className="text-xs text-zinc-500">visible before a pull request exists</div>
+          </div>
+          {useCases.length === 0 ? (
+            <p className="py-6 text-center text-sm text-zinc-500">No use cases yet. Sign in and submit a request to start the factory.</p>
+          ) : (
+            <ul className="divide-y divide-white/5">
+              {useCases.map((item) => (
+                <li key={item.id} className="flex items-start gap-4 py-3">
+                  <span className={`mt-0.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${USE_CASE_STYLE[item.status] ?? ""}`}>
+                    {item.status.replace(/_/g, " ")}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="text-sm">{item.request}</div>
+                    <div className="mt-1 text-xs text-zinc-500">
+                      {item.requestedBy} · {item.repo} · {item.stage}
+                      {item.issueNumber ? ` · issue #${item.issueNumber}` : ""}
+                    </div>
+                    {item.error && <div className="mt-1 text-xs text-red-300">{item.error}</div>}
+                    {(board?.runEvents ?? [])
+                      .filter((event) => event.useCaseId === item.id)
+                      .slice(0, 3)
+                      .map((event) => (
+                        <div key={event.id} className="mt-1 font-mono text-[11px] text-zinc-500">
+                          {event.createdAt.slice(11, 19)} · {event.stage}
+                          {event.note ? ` · ${event.note}` : ""}
+                        </div>
+                      ))}
+                  </div>
+                  {item.prUrl ? (
+                    <a href={item.prUrl} target="_blank" rel="noreferrer" className="shrink-0 rounded-lg border border-white/10 px-3 py-1.5 text-xs text-zinc-300 hover:border-orange-500/40 hover:text-orange-300">
+                      Open PR →
+                    </a>
+                  ) : (
+                    <span className="shrink-0 text-xs text-zinc-600">PR pending</span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
 
         <section className="grid grid-cols-2 gap-5 lg:grid-cols-4">
           {metrics.map((x) => (
@@ -164,7 +322,7 @@ export default function Home() {
             <div className="text-xs text-zinc-500">sorted: green first, then by state</div>
           </div>
           {sorted.length === 0 ? (
-            <p className="py-8 text-center text-sm text-zinc-500">No work items yet. Open a PR in a tracked repo, or run reconcile to cold-start.</p>
+            <p className="py-8 text-center text-sm text-zinc-500">No pull requests yet. A run appears above as soon as the factory starts.</p>
           ) : (
             <ul className="divide-y divide-white/5">
               {sorted.map((i) => (

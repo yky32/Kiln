@@ -16,13 +16,15 @@ npm install
 npm run dev -- -p 3470
 ```
 
-Open http://localhost:3470. Core allows this origin by default (`CORS_ORIGIN`). The board polls `GET /api/board` every 15 seconds (`NEXT_PUBLIC_CORE_URL`, default `http://localhost:8787`).
+Open http://localhost:3470. Core allows this origin by default (`CORS_ORIGIN`). Sign in with a local operator name, then submit a use case. The board polls `GET /boards` (`NEXT_PUBLIC_CORE_URL`, default `http://localhost:8787`).
 
 The factory slice walkthrough is in [docs/FACTORY.md](../docs/FACTORY.md).
 
 ## Current
 
-- Factory loop visualization
+- Local operator sign-in
+- Submit a use case and start the factory
+- Factory runs on the board before a pull request exists
 - Live work items from kiln-core: status, loop count, events, metrics
 - Links to the GitHub pull request
 - Human merge stays on GitHub

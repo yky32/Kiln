@@ -194,10 +194,83 @@ export interface GitConnector {
   listOpenPullRequests(repo: string): Promise<PullRequestSnapshot[]>;
 }
 
+// ─── Use cases and factory runs ──────────────────────────────────────────────
+
+/** Local operator session. Hosted GitHub sign-in comes later. */
+export type Session = {
+  id: string;
+  displayName: string;
+  createdAt: string;
+};
+
+export type UseCaseStatus =
+  | "queued"
+  | "starting"
+  | "building"
+  | "testing"
+  | "opening_pr"
+  | "pr_open"
+  | "failed";
+
+/** A person's request. Visible on the board before a pull request exists. */
+export type UseCase = {
+  id: string;
+  request: string;
+  acceptanceExamples: string[];
+  requestedBy: string;
+  repo: string;
+  status: UseCaseStatus;
+  stage: string;
+  issueNumber: number | null;
+  issueUrl: string | null;
+  prNumber: number | null;
+  prUrl: string | null;
+  error: string | null;
+  runId: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type FactoryRun = {
+  id: string;
+  useCaseId: string;
+  status: UseCaseStatus;
+  stage: string;
+  error: string | null;
+  startedAt: string;
+  updatedAt: string;
+};
+
+export type RunEvent = {
+  id: string;
+  runId: string;
+  useCaseId: string;
+  stage: string;
+  note?: string;
+  createdAt: string;
+};
+
+export type CreateSessionRequest = {
+  displayName: string;
+};
+
+export type CreateSessionResponse = {
+  session: Session;
+  token: string;
+};
+
+export type CreateUseCaseRequest = {
+  request: string;
+  acceptanceExamples?: string[];
+  repo?: string;
+};
+
 // ─── API ─────────────────────────────────────────────────────────────────────
 
 export type BoardResponse = {
   items: WorkItem[];
+  useCases: UseCase[];
+  runEvents: RunEvent[];
   events: Array<LoopEvent & { item: { title: string; prNumber: number; repo: string } | null }>;
   metrics: {
     count: number;
