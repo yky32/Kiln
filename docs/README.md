@@ -7,7 +7,7 @@
 
 ## Design
 
-- [DESIGN.md](./DESIGN.md) — Design system (Glassmorphism, locked)
+- [DESIGN.md](./DESIGN.md) — Design system (Line Map, locked)
 - [ROLES.md](./ROLES.md) — Role boundaries and permission matrix
 - [LOOP.md](./LOOP.md) — Factory loop state machine
 - [HARNESS.md](./HARNESS.md) — Harness engineering principles

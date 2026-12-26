@@ -39,12 +39,12 @@ export function UseCaseForm({
   }
 
   return (
-    <form onSubmit={submit} className="glass glow p-6">
-      <div className="text-[11px] uppercase tracking-widest text-zinc-400">New use case</div>
-      <p className="mt-1 text-sm text-zinc-400">
+    <form onSubmit={submit} className="panel p-5 sm:p-6">
+      <div className="panel-label">New use case</div>
+      <p className="mt-1 text-sm text-[var(--ink-muted)]">
         Submit a request. The factory starts, and the board shows progress before a pull request exists.
       </p>
-      <label className="mt-5 block text-xs uppercase tracking-widest text-zinc-500" htmlFor="use-case-request">
+      <label className="mt-5 block text-xs font-semibold uppercase tracking-widest text-[var(--ink-muted)]" htmlFor="use-case-request">
         Use case
       </label>
       <textarea
@@ -52,10 +52,10 @@ export function UseCaseForm({
         value={request}
         onChange={(event) => setRequest(event.target.value)}
         rows={3}
-        className="mt-2 w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm text-zinc-100 outline-none focus:border-orange-500/50"
+        className="field mt-2"
         placeholder="I want to build a user registration referencing an Uber-like app"
       />
-      <label className="mt-4 block text-xs uppercase tracking-widest text-zinc-500" htmlFor="use-case-examples">
+      <label className="mt-4 block text-xs font-semibold uppercase tracking-widest text-[var(--ink-muted)]" htmlFor="use-case-examples">
         Acceptance examples
       </label>
       <textarea
@@ -63,15 +63,11 @@ export function UseCaseForm({
         value={examples}
         onChange={(event) => setExamples(event.target.value)}
         rows={3}
-        className="mt-2 w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm text-zinc-100 outline-none focus:border-orange-500/50"
+        className="field mt-2"
         placeholder="Optional. One example per line. The factory fills defaults if this is empty."
       />
-      {error && <p className="mt-3 text-sm text-red-300">{error}</p>}
-      <button
-        type="submit"
-        disabled={busy}
-        className="mt-5 rounded-xl bg-orange-500 px-4 py-2.5 text-sm font-medium text-black hover:bg-orange-400 disabled:opacity-60"
-      >
+      {error && <p className="mt-3 text-sm text-[var(--route-red)]">{error}</p>}
+      <button type="submit" disabled={busy} className="btn-navy mt-5 px-4 py-2.5 text-sm">
         {busy ? "Starting factory…" : "Start factory"}
       </button>
     </form>
