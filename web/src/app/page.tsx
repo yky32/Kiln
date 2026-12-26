@@ -1,16 +1,11 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState } from "react";
 import type { BoardResponse, UseCase } from "@kiln/types";
 import { SignIn } from "../components/SignIn";
 import { UseCaseForm } from "../components/UseCaseForm";
+import { FACTORY_STATIONS, FactoryLine, StationHeader, stationIndexForUseCase } from "../components/StationChrome";
 import { clearSession, readSession, writeSession, type StoredSession } from "../lib/session";
-
-const LoopScene = dynamic(() => import("../components/LoopScene"), {
-  ssr: false,
-  loading: () => <div className="h-80 w-full animate-pulse rounded-2xl bg-white/[0.03]" />,
-});
 
 /** kiln-core's HTTP API. Web is a pure client — it holds no GitHub credential (ADR-009). */
 const CORE_URL = process.env.NEXT_PUBLIC_CORE_URL ?? "http://localhost:8787";
@@ -18,26 +13,27 @@ const CORE_URL = process.env.NEXT_PUBLIC_CORE_URL ?? "http://localhost:8787";
 type Board = BoardResponse;
 
 const STATUS_STYLE: Record<string, string> = {
-  building: "bg-zinc-500/15 text-zinc-300 border-zinc-500/30",
-  ci: "bg-sky-500/15 text-sky-300 border-sky-500/30",
-  review: "bg-violet-500/15 text-violet-300 border-violet-500/30",
-  green: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30",
-  merged: "bg-emerald-500/10 text-emerald-400 border-emerald-500/20",
-  stopped: "bg-zinc-500/10 text-zinc-500 border-zinc-500/20",
-  merged_out_of_band: "bg-amber-500/15 text-amber-300 border-amber-500/30",
+  building: "station-chip chip-navy",
+  ci: "station-chip chip-blue",
+  review: "station-chip chip-gold",
+  green: "station-chip chip-green",
+  merged: "station-chip chip-green",
+  stopped: "station-chip chip-navy",
+  merged_out_of_band: "station-chip chip-gold",
 };
 
 const USE_CASE_STYLE: Record<string, string> = {
-  queued: "bg-zinc-500/15 text-zinc-300 border-zinc-500/30",
-  starting: "bg-orange-500/15 text-orange-300 border-orange-500/30",
-  building: "bg-zinc-500/15 text-zinc-300 border-zinc-500/30",
-  testing: "bg-sky-500/15 text-sky-300 border-sky-500/30",
-  opening_pr: "bg-violet-500/15 text-violet-300 border-violet-500/30",
-  pr_open: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30",
-  failed: "bg-red-500/15 text-red-300 border-red-500/30",
+  queued: "station-chip chip-gold",
+  starting: "station-chip chip-gold",
+  building: "station-chip chip-blue",
+  testing: "station-chip chip-blue",
+  opening_pr: "station-chip chip-gold",
+  pr_open: "station-chip chip-green",
+  failed: "station-chip chip-red",
 };
 
 const STATUS_ORDER = ["green", "building", "ci", "review", "merged_out_of_band", "stopped", "merged"];
+const NAV_ITEMS = ["Overview", "Work items", "Loop board", "Evidence", "Metrics", "Harness"];
 
 function hoursSince(iso: string | null): string | null {
   if (!iso) return null;
@@ -65,6 +61,7 @@ export default function Home() {
   const [ready, setReady] = useState(false);
   const [board, setBoard] = useState<Board | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [activeNav, setActiveNav] = useState("Overview");
 
   useEffect(() => {
     setSession(readSession());
@@ -128,6 +125,9 @@ export default function Home() {
   const sorted = [...(board?.items ?? [])].sort((a, b) => STATUS_ORDER.indexOf(a.status) - STATUS_ORDER.indexOf(b.status));
   const oldestGreen = m?.inGreen.map((i) => i.greenAt).filter(Boolean).sort()[0] ?? null;
   const useCases = board?.useCases ?? [];
+  const latestRun = useCases[0];
+  const lineIndex = latestRun ? stationIndexForUseCase(latestRun.status, latestRun.stage) : null;
+  const lineFailed = latestRun?.status === "failed";
 
   const metrics = m
     ? [
@@ -139,232 +139,254 @@ export default function Home() {
     : [];
 
   return (
-    <div className="flex min-h-screen gap-4 p-4">
-      <aside className="glass sticky top-4 flex h-[calc(100vh-2rem)] w-60 shrink-0 flex-col overflow-y-auto p-6">
-        <div className="mb-12 flex items-center gap-3.5">
-          <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-orange-400 to-orange-600 text-sm font-bold shadow-lg shadow-orange-500/40">K</div>
-          <div>
-            <div className="text-lg font-semibold tracking-tight">Kiln</div>
-            <div className="text-[10px] uppercase tracking-[0.22em] text-zinc-500">Code, refined</div>
+    <div className="flex min-h-screen flex-col">
+      <StationHeader
+        eyebrow="Code, refined until green"
+        trailing={`${session.displayName} · Factory line`}
+      />
+      <div className="flex flex-1 flex-col lg:flex-row">
+        <aside className="panel m-3 flex shrink-0 flex-col p-4 lg:sticky lg:top-3 lg:m-4 lg:h-[calc(100vh-5.5rem)] lg:w-56">
+          <nav className="flex flex-wrap gap-1 text-sm lg:flex-1 lg:flex-col lg:gap-1.5">
+            {NAV_ITEMS.map((item) => (
+              <button
+                key={item}
+                type="button"
+                className={`nav-item px-3 py-2 text-left ${activeNav === item ? "active" : ""}`}
+                onClick={() => setActiveNav(item)}
+              >
+                {item}
+              </button>
+            ))}
+          </nav>
+          <div className="mt-4 space-y-3 border-t-2 border-[var(--navy)] pt-3 text-xs text-[var(--ink-muted)] lg:mt-auto">
+            <div>
+              <div className="font-semibold text-[var(--navy)]">{session.displayName}</div>
+              <button
+                type="button"
+                className="mt-1 hover:text-[var(--route-blue)]"
+                onClick={() => {
+                  clearSession();
+                  setSession(null);
+                  setBoard(null);
+                }}
+              >
+                Sign out
+              </button>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className={`h-2.5 w-2.5 rounded-full ${board?.live ? "bg-[var(--route-green)]" : "bg-[var(--route-gold)]"}`} />
+              {board?.live ? "Connected to GitHub" : "GitHub not configured"}
+            </div>
           </div>
-        </div>
-        <nav className="flex-1 space-y-1.5 text-sm">
-          {["Overview", "Work items", "Loop board", "Evidence", "Metrics", "Harness"].map((item, i) => (
-            <div key={item} className={`nav-item rounded-xl px-4 py-2.5 ${i === 0 ? "active" : "text-zinc-400"}`}>{item}</div>
-          ))}
-        </nav>
-        <div className="glass-subtle mt-auto space-y-3 p-3.5 text-xs text-zinc-400">
-          <div>
-            <div className="text-zinc-200">{session.displayName}</div>
-            <button
-              type="button"
-              className="mt-1 text-zinc-500 hover:text-orange-300"
-              onClick={() => {
+        </aside>
+
+        <main className="flex-1 space-y-6 p-3 sm:p-6">
+          <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Overview</h1>
+              <p className="mt-1.5 text-sm text-[var(--ink-muted)]">Submit a use case, watch the factory, merge only after green</p>
+            </div>
+            <div className="panel flex items-center gap-2 px-3 py-2 text-xs">
+              <span className={`h-2 w-2 rounded-full ${board?.live ? "bg-[var(--route-green)]" : "bg-[var(--route-gold)]"}`} />
+              {board?.live ? "Live · reconciles every 5 min" : "Set GITHUB_TOKEN + GITHUB_REPOS to go live"}
+            </div>
+          </header>
+
+          {error && (
+            <div className="panel border-[var(--route-red)] p-4 text-sm text-[var(--route-red)]">Board unavailable: {error}</div>
+          )}
+
+          <UseCaseForm
+            onSubmit={async ({ request, acceptanceExamples }) => {
+              const response = await fetch(`${CORE_URL}/use-cases`, {
+                method: "POST",
+                headers: {
+                  "content-type": "application/json",
+                  authorization: `Bearer ${session.token}`,
+                },
+                body: JSON.stringify({ request, acceptanceExamples }),
+              });
+              if (response.status === 401) {
                 clearSession();
                 setSession(null);
-                setBoard(null);
-              }}
-            >
-              Sign out
-            </button>
-          </div>
-          <div className="flex items-center gap-2">
-            <span className={`h-2 w-2 rounded-full ${board?.live ? "animate-pulse bg-emerald-400" : "bg-amber-400"}`} />
-            {board?.live ? "Connected to GitHub" : "GitHub not configured"}
-          </div>
-        </div>
-      </aside>
+                throw new Error("Sign in again to start the factory.");
+              }
+              if (!response.ok) throw new Error(await readError(response));
+              const created = (await response.json()) as UseCase;
+              setBoard((current) =>
+                current
+                  ? { ...current, useCases: [created, ...current.useCases.filter((item) => item.id !== created.id)] }
+                  : current,
+              );
+            }}
+          />
 
-      <main className="flex-1 space-y-8 p-6">
-        <header className="flex items-end justify-between">
-          <div>
-            <h1 className="text-4xl font-semibold tracking-tight">Overview</h1>
-            <p className="mt-1.5 text-sm text-zinc-400">Submit a use case, watch the factory, merge only after green</p>
-          </div>
-          <div className={`glass-subtle flex items-center gap-2 px-4 py-2 text-xs ${board?.live ? "text-zinc-300" : "text-amber-300"}`}>
-            <span className={`h-1.5 w-1.5 rounded-full ${board?.live ? "bg-emerald-400" : "bg-amber-400"}`} />
-            {board?.live ? "Live · reconciles every 5 min" : "Set GITHUB_TOKEN + GITHUB_REPOS to go live"}
-          </div>
-        </header>
-
-        {error && (
-          <div className="glass border-red-500/30 p-4 text-sm text-red-300">Board unavailable: {error}</div>
-        )}
-
-        <UseCaseForm
-          onSubmit={async ({ request, acceptanceExamples }) => {
-            const response = await fetch(`${CORE_URL}/use-cases`, {
-              method: "POST",
-              headers: {
-                "content-type": "application/json",
-                authorization: `Bearer ${session.token}`,
-              },
-              body: JSON.stringify({ request, acceptanceExamples }),
-            });
-            if (response.status === 401) {
-              clearSession();
-              setSession(null);
-              throw new Error("Sign in again to start the factory.");
-            }
-            if (!response.ok) throw new Error(await readError(response));
-            const created = (await response.json()) as UseCase;
-            setBoard((current) =>
-              current
-                ? { ...current, useCases: [created, ...current.useCases.filter((item) => item.id !== created.id)] }
-                : current,
-            );
-          }}
-        />
-
-        <section className="glass p-6">
-          <div className="mb-4 flex items-center justify-between">
-            <div className="text-[11px] uppercase tracking-widest text-zinc-400">Factory runs</div>
-            <div className="text-xs text-zinc-500">visible before a pull request exists</div>
-          </div>
-          {useCases.length === 0 ? (
-            <p className="py-6 text-center text-sm text-zinc-500">No use cases yet. Sign in and submit a request to start the factory.</p>
-          ) : (
-            <ul className="divide-y divide-white/5">
-              {useCases.map((item) => (
-                <li key={item.id} className="flex items-start gap-4 py-3">
-                  <span className={`mt-0.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${USE_CASE_STYLE[item.status] ?? ""}`}>
-                    {item.status.replace(/_/g, " ")}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <div className="text-sm">{item.request}</div>
-                    <div className="mt-1 text-xs text-zinc-500">
-                      {item.requestedBy} · {item.repo} · {item.stage}
-                      {item.issueNumber ? ` · issue #${item.issueNumber}` : ""}
-                    </div>
-                    {item.error && <div className="mt-1 text-xs text-red-300">{item.error}</div>}
-                    {(board?.runEvents ?? [])
-                      .filter((event) => event.useCaseId === item.id)
-                      .slice(0, 3)
-                      .map((event) => (
-                        <div key={event.id} className="mt-1 font-mono text-[11px] text-zinc-500">
-                          {event.createdAt.slice(11, 19)} · {event.stage}
-                          {event.note ? ` · ${event.note}` : ""}
+          <section className="panel p-5 sm:p-6">
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <div className="panel-label">Factory runs</div>
+              <div className="text-xs text-[var(--ink-muted)]">visible before a pull request exists</div>
+            </div>
+            {useCases.length === 0 ? (
+              <p className="py-6 text-center text-sm text-[var(--ink-muted)]">No use cases yet. Sign in and submit a request to start the factory.</p>
+            ) : (
+              <ul className="divide-y-2 divide-[var(--navy)]">
+                {useCases.map((item) => {
+                  const events = (board?.runEvents ?? []).filter((event) => event.useCaseId === item.id).slice(0, 3);
+                  return (
+                    <li key={item.id} className="flex flex-col gap-3 py-4 first:pt-0 last:pb-0 sm:flex-row sm:items-start">
+                      <span className={`mt-0.5 shrink-0 self-start ${USE_CASE_STYLE[item.status] ?? "station-chip chip-navy"}`}>
+                        {item.status.replace(/_/g, " ")}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <div className="text-sm font-semibold">{item.request}</div>
+                        <div className="mt-1 text-xs text-[var(--ink-muted)]">
+                          {item.requestedBy} · {item.repo} · {item.stage}
+                          {item.issueNumber ? ` · issue #${item.issueNumber}` : ""}
                         </div>
-                      ))}
-                  </div>
-                  {item.prUrl ? (
-                    <a href={item.prUrl} target="_blank" rel="noreferrer" className="shrink-0 rounded-lg border border-white/10 px-3 py-1.5 text-xs text-zinc-300 hover:border-orange-500/40 hover:text-orange-300">
-                      Open PR →
+                        <div className="mt-3">
+                          <FactoryLine
+                            currentIndex={stationIndexForUseCase(item.status, item.stage)}
+                            failed={item.status === "failed"}
+                          />
+                        </div>
+                        {item.error && <div className="mt-2 text-xs text-[var(--route-red)]">{item.error}</div>}
+                        {events.map((event) => (
+                          <div key={event.id} className="mt-1 font-mono text-[11px] text-[var(--ink-muted)]">
+                            {event.createdAt.slice(11, 19)} · {event.stage}
+                            {event.note ? ` · ${event.note}` : ""}
+                          </div>
+                        ))}
+                      </div>
+                      {item.prUrl ? (
+                        <a href={item.prUrl} target="_blank" rel="noreferrer" className="btn-ghost shrink-0 px-3 py-1.5 text-xs">
+                          Open PR →
+                        </a>
+                      ) : (
+                        <span className="shrink-0 text-xs text-[var(--ink-muted)]">PR pending</span>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
+
+          <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {metrics.map((x) => (
+              <div key={x.label} className="panel p-5">
+                <div className="panel-label">{x.label}</div>
+                <div className="metric-row mt-3">
+                  <span className="metric-value">{x.value}</span>
+                  {x.unit && <span className="metric-unit">{x.unit}</span>}
+                </div>
+                <div className="mt-2 text-xs text-[var(--ink-muted)]">{x.sub}</div>
+              </div>
+            ))}
+          </section>
+
+          <section className="panel p-5 sm:p-7">
+            <div className="mb-5 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <div className="panel-label">Factory Loop</div>
+                <div className="mt-0.5 text-sm">
+                  {latestRun
+                    ? `Current station: ${FACTORY_STATIONS[lineIndex ?? 0]}`
+                    : "building → ci → review → green → merged"}
+                </div>
+              </div>
+              <div className="text-xs text-[var(--ink-muted)]">Station line</div>
+            </div>
+            <FactoryLine
+              currentIndex={lineIndex}
+              failed={lineFailed}
+              caption={latestRun ? `${latestRun.request} · ${latestRun.stage}` : "Waiting for a factory run."}
+            />
+          </section>
+
+          <section className="grid gap-4 lg:grid-cols-3">
+            <div className="panel p-5 sm:p-6 lg:col-span-2">
+              <div className="flex items-center justify-between gap-3">
+                <div className="panel-label">Loops to green — distribution</div>
+                <div className="text-xs text-[var(--ink-muted)]">{m?.count ?? 0} items · {board?.live ? "live" : "no data"}</div>
+              </div>
+              <LoopDistribution dist={m?.loopDist ?? {}} />
+              <div className="mt-8 flex items-center justify-between text-xs text-[var(--ink-muted)]">
+                <span>0 loop — shipped first pass</span>
+                <span>4+ loops — spec or builder problem</span>
+              </div>
+            </div>
+            <div className="panel flex flex-col justify-center p-5 sm:p-6">
+              <div className="panel-label">Awaiting human merge</div>
+              <div className="mt-4 flex items-baseline gap-2">
+                <span className="text-6xl font-semibold tracking-tighter text-[var(--route-blue)]">{m?.inGreen.length ?? 0}</span>
+                <span className="text-sm text-[var(--ink-muted)]">items in green</span>
+              </div>
+              <div className="mt-3 space-y-1.5 text-xs">
+                <div className="flex justify-between">
+                  <span className="text-[var(--ink-muted)]">Oldest</span>
+                  <span className={hoursSince(oldestGreen) && parseInt(hoursSince(oldestGreen)!) >= 12 ? "text-[var(--route-gold)]" : ""}>{hoursSince(oldestGreen) ?? "—"}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-[var(--ink-muted)]">Merged out of band</span>
+                  <span className={(m?.outOfBand ?? 0) > 0 ? "text-[var(--route-gold)]" : "text-[var(--route-green)]"}>{m?.outOfBand ?? 0} total</span>
+                </div>
+              </div>
+              <p className="mt-4 text-[11px] leading-relaxed text-[var(--ink-muted)]">Green is computed. Only a human merges. An item aging here is the factory waiting on a person.</p>
+            </div>
+          </section>
+
+          <section className="panel p-5 sm:p-6">
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <div className="panel-label">Work items</div>
+              <div className="text-xs text-[var(--ink-muted)]">sorted: green first, then by state</div>
+            </div>
+            {sorted.length === 0 ? (
+              <p className="py-8 text-center text-sm text-[var(--ink-muted)]">No pull requests yet. A run appears above as soon as the factory starts.</p>
+            ) : (
+              <ul className="divide-y-2 divide-[var(--navy)]">
+                {sorted.map((i) => (
+                  <li key={i.id} className="flex flex-col gap-3 py-3 sm:flex-row sm:items-center">
+                    <span className={STATUS_STYLE[i.status] ?? "station-chip chip-navy"}>{i.status.replace(/_/g, " ")}</span>
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate text-sm font-semibold">{i.title}</div>
+                      <div className="text-xs text-[var(--ink-muted)]">{i.repo}#{i.prNumber} · {i.branch}{i.lastFixReason ? ` · last fix: ${i.lastFixReason}` : ""}</div>
+                    </div>
+                    <div className="shrink-0 text-xs sm:text-right">
+                      <div>loop {i.loopCount}</div>
+                      {i.status === "green" && i.greenAt && <div className="text-[var(--route-gold)]">green {hoursSince(i.greenAt)}</div>}
+                    </div>
+                    <a href={`https://github.com/${i.repo}/pull/${i.prNumber}`} target="_blank" rel="noreferrer" className="btn-ghost shrink-0 px-3 py-1.5 text-xs">
+                      {i.status === "green" ? "Merge →" : "Open →"}
                     </a>
-                  ) : (
-                    <span className="shrink-0 text-xs text-zinc-600">PR pending</span>
-                  )}
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
 
-        <section className="grid grid-cols-2 gap-5 lg:grid-cols-4">
-          {metrics.map((x) => (
-            <div key={x.label} className="glass metric-card p-5">
-              <div className="text-[11px] uppercase tracking-widest text-zinc-500">{x.label}</div>
-              <div className="mt-3 text-3xl font-semibold tracking-tight">
-                {x.value}
-                {x.unit && <span className="ml-1.5 text-sm font-normal text-zinc-400">{x.unit}</span>}
-              </div>
-              <div className="mt-2 text-xs text-zinc-500">{x.sub}</div>
-            </div>
-          ))}
-        </section>
+          <section className="panel p-5 sm:p-6">
+            <div className="panel-label mb-4">Recent events</div>
+            {board?.events.length === 0 ? (
+              <p className="text-sm text-[var(--ink-muted)]">No events.</p>
+            ) : (
+              <ul className="space-y-2 font-mono text-xs">
+                {board?.events.map((e) => (
+                  <li key={e.id} className="flex flex-wrap gap-3 text-[var(--ink-muted)]">
+                    <span className="shrink-0">{e.createdAt.slice(11, 19)}</span>
+                    <span className="w-16 shrink-0">{e.actorRole}</span>
+                    <span className="shrink-0">{e.fromStatus ?? "∅"} → <span className="text-[var(--navy)]">{e.toStatus}</span></span>
+                    {e.fixReason && <span className="text-[var(--route-gold)]">({e.fixReason})</span>}
+                    {e.note && <span className="truncate">{e.note}</span>}
+                    <span className="truncate">{e.item ? `${e.item.repo}#${e.item.prNumber} ${e.item.title}` : e.workItemId}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
 
-        <section className="glass glow p-7">
-          <div className="mb-4 flex items-center justify-between">
-            <div>
-              <div className="text-[11px] uppercase tracking-widest text-zinc-400">Factory Loop</div>
-              <div className="mt-0.5 text-sm text-zinc-300">building → ci → review → green → merged</div>
-            </div>
-            <div className="text-xs text-zinc-500">Interactive</div>
-          </div>
-          <LoopScene />
-        </section>
-
-        <section className="grid gap-5 lg:grid-cols-3">
-          <div className="glass p-6 lg:col-span-2">
-            <div className="flex items-center justify-between">
-              <div className="text-[11px] uppercase tracking-widest text-zinc-400">Loops to green — distribution</div>
-              <div className="text-xs text-zinc-500">{m?.count ?? 0} items · {board?.live ? "live" : "no data"}</div>
-            </div>
-            <LoopDistribution dist={m?.loopDist ?? {}} />
-            <div className="mt-8 flex items-center justify-between text-xs text-zinc-500">
-              <span>0 loop — shipped first pass</span>
-              <span>4+ loops — spec or builder problem</span>
-            </div>
-          </div>
-          <div className="glass flex flex-col justify-center p-6">
-            <div className="text-[11px] uppercase tracking-widest text-zinc-400">Awaiting human merge</div>
-            <div className="mt-4 flex items-baseline gap-2">
-              <span className="text-6xl font-semibold tracking-tighter text-orange-400">{m?.inGreen.length ?? 0}</span>
-              <span className="text-sm text-zinc-500">items in green</span>
-            </div>
-            <div className="mt-3 space-y-1.5 text-xs">
-              <div className="flex justify-between">
-                <span className="text-zinc-400">Oldest</span>
-                <span className={hoursSince(oldestGreen) && parseInt(hoursSince(oldestGreen)!) >= 12 ? "text-amber-400" : "text-zinc-300"}>{hoursSince(oldestGreen) ?? "—"}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-zinc-400">Merged out of band</span>
-                <span className={(m?.outOfBand ?? 0) > 0 ? "text-amber-400" : "text-emerald-400"}>{m?.outOfBand ?? 0} total</span>
-              </div>
-            </div>
-            <p className="mt-4 text-[11px] leading-relaxed text-zinc-500">Green is computed. Only a human merges. An item aging here is the factory waiting on a person.</p>
-          </div>
-        </section>
-
-        <section className="glass p-6">
-          <div className="mb-4 flex items-center justify-between">
-            <div className="text-[11px] uppercase tracking-widest text-zinc-400">Work items</div>
-            <div className="text-xs text-zinc-500">sorted: green first, then by state</div>
-          </div>
-          {sorted.length === 0 ? (
-            <p className="py-8 text-center text-sm text-zinc-500">No pull requests yet. A run appears above as soon as the factory starts.</p>
-          ) : (
-            <ul className="divide-y divide-white/5">
-              {sorted.map((i) => (
-                <li key={i.id} className="flex items-center gap-4 py-3">
-                  <span className={`rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${STATUS_STYLE[i.status] ?? ""}`}>{i.status.replace(/_/g, " ")}</span>
-                  <div className="min-w-0 flex-1">
-                    <div className="truncate text-sm">{i.title}</div>
-                    <div className="text-xs text-zinc-500">{i.repo}#{i.prNumber} · {i.branch}{i.lastFixReason ? ` · last fix: ${i.lastFixReason}` : ""}</div>
-                  </div>
-                  <div className="shrink-0 text-right text-xs">
-                    <div className="text-zinc-300">loop {i.loopCount}</div>
-                    {i.status === "green" && i.greenAt && <div className="text-amber-400/80">green {hoursSince(i.greenAt)}</div>}
-                  </div>
-                  <a href={`https://github.com/${i.repo}/pull/${i.prNumber}`} target="_blank" rel="noreferrer" className="shrink-0 rounded-lg border border-white/10 px-3 py-1.5 text-xs text-zinc-300 hover:border-orange-500/40 hover:text-orange-300">
-                    {i.status === "green" ? "Merge →" : "Open →"}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-
-        <section className="glass p-6">
-          <div className="mb-4 text-[11px] uppercase tracking-widest text-zinc-400">Recent events</div>
-          {board?.events.length === 0 ? (
-            <p className="text-sm text-zinc-500">No events.</p>
-          ) : (
-            <ul className="space-y-2 font-mono text-xs">
-              {board?.events.map((e) => (
-                <li key={e.id} className="flex gap-3 text-zinc-400">
-                  <span className="shrink-0 text-zinc-600">{e.createdAt.slice(11, 19)}</span>
-                  <span className="w-16 shrink-0 text-zinc-500">{e.actorRole}</span>
-                  <span className="shrink-0">{e.fromStatus ?? "∅"} → <span className="text-zinc-200">{e.toStatus}</span></span>
-                  {e.fixReason && <span className="text-orange-400/80">({e.fixReason})</span>}
-                  {e.note && <span className="truncate text-zinc-500">{e.note}</span>}
-                  <span className="truncate text-zinc-500">{e.item ? `${e.item.repo}#${e.item.prNumber} ${e.item.title}` : e.workItemId}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      </main>
+          <p className="pb-4 text-xs text-[var(--ink-muted)]">Green is computed. Only a human merges.</p>
+        </main>
+      </div>
     </div>
   );
 }
@@ -375,12 +397,12 @@ function LoopDistribution({ dist }: { dist: Record<string, number> }) {
   const chartHeight = 96;
   const total = keys.reduce((a, k) => a + (dist[k] ?? 0), 0);
   return (
-    <div className="mt-5 flex items-end gap-3" style={{ height: chartHeight }}>
+    <div className="mt-5 mb-8 flex items-end gap-3" style={{ height: chartHeight }}>
       {keys.map((k) => {
         const n = dist[k] ?? 0;
         return (
-          <div key={k} className="relative flex-1 rounded-t-md bg-gradient-to-t from-orange-500/70 to-orange-400/40" style={{ height: total ? Math.max(4, (n / max) * chartHeight) : 4 }} title={`${n} items`}>
-            <span className="absolute -bottom-5 left-0 right-0 text-center text-[11px] text-zinc-500">{k}</span>
+          <div key={k} className="bar-route relative flex-1" style={{ height: total ? Math.max(4, (n / max) * chartHeight) : 4 }} title={`${n} items`}>
+            <span className="absolute -bottom-5 left-0 right-0 text-center text-[11px] text-[var(--ink-muted)]">{k}</span>
           </div>
         );
       })}

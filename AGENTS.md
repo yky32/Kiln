@@ -13,17 +13,17 @@ The agent runtime is an **owned Harness SDK** (see `docs/SDK.md`) so model choic
 ## Current Status
 
 - v0 complete: dashboard with real factory metrics (mock data, labelled as mock)
-- Design system locked: **Glassmorphism**
+- Design system locked: **Line Map**
 - Docs reviewed and consistent
 - **Focus: v1 control surface + Harness SDK foundation**
 
 ## Design System (locked)
 
-**Glassmorphism**
+**Line Map**
 
-- Dark charcoal base
-- Frosted glass cards
-- Soft orange accent and glow
+- Paper base, navy station-board chrome
+- White panels, 2px navy rules, circular stations, thick route bars
+- Route red, blue, green, and gold; Outfit type
 - See `docs/DESIGN.md` and `web/src/app/globals.css`
 - Do not change the design system without updating `docs/DESIGN.md`
 
@@ -32,7 +32,7 @@ The agent runtime is an **owned Harness SDK** (see `docs/SDK.md`) so model choic
 | Layer | Choice | Notes |
 |-------|--------|-------|
 | Frontend | Next.js (App Router) + TypeScript | Primary UI, lives in `web/` |
-| Styling | Tailwind CSS + Glassmorphism | See DESIGN.md |
+| Styling | Tailwind CSS + Line Map | See DESIGN.md |
 | Core | Bun/Hono or Node | Loop Engine, Git Connector |
 | Agent Runtime | Kiln Harness SDK (owned) | Orchestrator, playbooks, model-agnostic routing, permissions, confidence, reporter |
 | Database | SQLite → PostgreSQL | Later |
@@ -67,7 +67,7 @@ The agent runtime is an **owned Harness SDK** (see `docs/SDK.md`) so model choic
 - Small, focused components
 - Meaningful commit messages
 - Feature branches
-- Keep Glassmorphism tokens consistent
+- Keep Line Map tokens consistent
 
 ## HTTP API
 

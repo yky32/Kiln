@@ -1,38 +1,39 @@
 # Design System
 
-**Chosen style:** Glassmorphism
+**Chosen style:** Line Map
 
 ## Principles
 
-- Dark charcoal base (`#0a0a0c`)
-- Frosted glass cards (`backdrop-filter: blur`, semi-transparent white)
-- Soft orange accent and glow (`#f97316`)
-- Subtle emerald for green / success states
-- Clean sans-serif typography
-- High contrast text on dark
-- Rounded corners (16px on cards)
+- Paper base (`#f4f1ea`)
+- Navy station-board chrome (`#102033`)
+- Route red, blue, green, and gold for progress and status
+- Outfit as the only typeface
+- White panels with 2px navy rules
+- Circular stations and thick route bars
+- High contrast navy text on paper
 
 ## Tokens
 
 ```css
---background: #0a0a0c;
---foreground: #f4f4f5;
---glass: rgba(255, 255, 255, 0.06);
---glass-border: rgba(255, 255, 255, 0.12);
---accent: #f97316;
---accent-glow: rgba(249, 115, 22, 0.35);
---green: #22c55e;
+--paper: #f4f1ea;
+--navy: #102033;
+--route-red: #c81d25;
+--route-blue: #1a6dcc;
+--route-green: #1f8a4c;
+--route-gold: #c9a227;
+--panel: #ffffff;
 ```
 
 ## Usage
 
-- All panels and cards use the `.glass` class
-- Active or primary surfaces may use `.glow`
-- Status badges use low-opacity colored backgrounds with matching borders
-- Avoid solid light backgrounds or sharp brutalist edges
+- Headers are solid navy, with a four-color route strip underneath
+- Panels and cards use the `.panel` class
+- Primary actions use navy buttons
+- Factory progress reads as a line of stations when the board already shows a run
+- Avoid frosted glass, glow, and dark charcoal surfaces
 
 ## Reference
 
-See `web/src/app/globals.css` and `web/src/app/page.tsx` for the current implementation.
+See `web/src/app/globals.css` and the sign-in, board, use-case, and factory-run views.
 
 **Do not switch design system without updating this file.**
