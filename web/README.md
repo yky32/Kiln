@@ -4,7 +4,7 @@ Frontend dashboard for Kiln.
 
 ## Style
 
-Glassmorphism — dark charcoal background, frosted glass cards, soft orange glow.
+Line Map — paper background, navy station-board chrome, white panels with 2px navy rules, circular stations, and thick route bars. Type is Outfit.
 
 ## Run
 
