@@ -187,13 +187,20 @@ type Approval = {
 
 ## Session
 
-Local operator sign-in for the first factory slice. Hosted GitHub sign-in is a later step.
+A signed-in person. Hosted sign-in uses GitHub OAuth so the board can identify who submitted the use case. Local operator sign-in remains available only in local development when GitHub OAuth credentials are not set.
 
 ```ts
 type Session = {
   id: string
   displayName: string
+  githubLogin: string | null
+  githubId: number | null
   createdAt: string
+}
+
+type SignInOptions = {
+  github: boolean
+  local: boolean
 }
 ```
 

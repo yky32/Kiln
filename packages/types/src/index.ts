@@ -196,11 +196,19 @@ export interface GitConnector {
 
 // ─── Use cases and factory runs ──────────────────────────────────────────────
 
-/** Local operator session. Hosted GitHub sign-in comes later. */
+/** Signed-in person. GitHub identity on the hosted path; local fallback is development only. */
 export type Session = {
   id: string;
   displayName: string;
+  githubLogin: string | null;
+  githubId: number | null;
   createdAt: string;
+};
+
+/** Which sign-in paths kiln-core will accept right now. */
+export type SignInOptions = {
+  github: boolean;
+  local: boolean;
 };
 
 export type UseCaseStatus =
@@ -251,7 +259,8 @@ export type RunEvent = {
 };
 
 export type CreateSessionRequest = {
-  displayName: string;
+  displayName?: string;
+  ticket?: string;
 };
 
 export type CreateSessionResponse = {

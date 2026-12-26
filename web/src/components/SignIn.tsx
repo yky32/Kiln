@@ -1,15 +1,22 @@
 "use client";
 
 import { FormEvent, useState } from "react";
+import type { SignInOptions } from "@kiln/types";
 import { FactoryLine, StationHeader } from "./StationChrome";
 
 export function SignIn({
+  options,
+  error: incomingError,
   onSignedIn,
+  onGitHubSignIn,
 }: {
+  options: SignInOptions | null;
+  error?: string | null;
   onSignedIn: (input: { displayName: string }) => Promise<void>;
+  onGitHubSignIn: () => void;
 }) {
   const [displayName, setDisplayName] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(incomingError ?? null);
   const [busy, setBusy] = useState(false);
 
   async function submit(event: FormEvent) {
@@ -30,6 +37,10 @@ export function SignIn({
     }
   }
 
+  const github = Boolean(options?.github);
+  const local = Boolean(options?.local);
+  const unavailable = options !== null && !github && !local;
+
   return (
     <div className="flex min-h-screen flex-col">
       <StationHeader eyebrow="Code, refined until green" trailing="Station board" />
@@ -47,28 +58,54 @@ export function SignIn({
           </div>
         </div>
 
-        <form onSubmit={submit} className="panel w-full max-w-md shrink-0 p-6 sm:p-8">
+        <div className="panel w-full max-w-md shrink-0 p-6 sm:p-8">
           <h2 className="text-2xl font-semibold tracking-tight">Sign in</h2>
           <p className="mt-2 text-sm text-[var(--ink-muted)]">
-            Local operator sign-in for this machine. A signed-in person can submit a use case and start the factory.
+            {github
+              ? "Sign in with GitHub so the factory can identify who submitted the use case."
+              : local
+                ? "Local development sign-in. GitHub OAuth credentials are not set on kiln-core."
+                : "A signed-in person can submit a use case and start the factory."}
           </p>
-          <label className="mt-6 block text-xs font-semibold uppercase tracking-widest text-[var(--ink-muted)]" htmlFor="display-name">
-            Name
-          </label>
-          <input
-            id="display-name"
-            value={displayName}
-            onChange={(event) => setDisplayName(event.target.value)}
-            autoComplete="name"
-            className="field mt-2"
-            placeholder="Wayne"
-          />
-          {error && <p className="mt-3 text-sm text-[var(--route-red)]">{error}</p>}
-          <button type="submit" disabled={busy} className="btn-navy mt-6 w-full px-4 py-3 text-sm">
-            {busy ? "Signing in…" : "Sign in"}
-          </button>
+
+          {github && (
+            <button type="button" onClick={onGitHubSignIn} className="btn-navy mt-6 w-full px-4 py-3 text-sm">
+              Sign in with GitHub
+            </button>
+          )}
+
+          {local && (
+            <form onSubmit={submit} className="mt-6">
+              <label className="block text-xs font-semibold uppercase tracking-widest text-[var(--ink-muted)]" htmlFor="display-name">
+                Name
+              </label>
+              <input
+                id="display-name"
+                value={displayName}
+                onChange={(event) => setDisplayName(event.target.value)}
+                autoComplete="name"
+                className="field mt-2"
+                placeholder="Wayne"
+              />
+              <button type="submit" disabled={busy} className="btn-navy mt-6 w-full px-4 py-3 text-sm">
+                {busy ? "Signing in…" : "Sign in"}
+              </button>
+            </form>
+          )}
+
+          {unavailable && (
+            <p className="mt-6 text-sm text-[var(--route-gold)]">
+              GitHub sign-in is not configured. Set <span className="font-mono">GITHUB_OAUTH_CLIENT_ID</span> and{" "}
+              <span className="font-mono">GITHUB_OAUTH_CLIENT_SECRET</span> on kiln-core.
+            </p>
+          )}
+
+          {options === null && !error && !incomingError && (
+            <p className="mt-6 text-sm text-[var(--ink-muted)]">Checking sign-in options…</p>
+          )}
+          {(error || incomingError) && <p className="mt-3 text-sm text-[var(--route-red)]">{error ?? incomingError}</p>}
           <p className="mt-4 text-xs text-[var(--ink-muted)]">Humans are the only merge authority.</p>
-        </form>
+        </div>
       </div>
     </div>
   );

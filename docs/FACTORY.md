@@ -4,7 +4,7 @@ The factory starts from a signed-in person on the web app. Human merge stays on 
 
 **Sign in → submit a use case → factory starts → board shows progress before a PR exists → PR is linked when it opens → human merges by hand.**
 
-This slice is thin on purpose: one target repo, z.ai only, current kiln-agent tools, local operator sign-in.
+This slice is thin on purpose: one target repo, z.ai only, current kiln-agent tools. Sign in with GitHub when OAuth credentials are set. Local operator sign-in remains only for local development when those credentials are missing.
 
 ## What you need
 
@@ -36,7 +36,24 @@ npm install
 npm run dev -- -p 3470
 ```
 
-Open http://localhost:3470. Sign in with a local operator name. The board can show factory runs before any pull request exists.
+Open http://localhost:3470. If kiln-core has `GITHUB_OAUTH_CLIENT_ID` and `GITHUB_OAUTH_CLIENT_SECRET`, sign in with GitHub. If those are unset, local development still accepts a local operator name. The board can show factory runs before any pull request exists.
+
+GitHub OAuth App settings for local development:
+
+- Homepage URL: `http://localhost:3470`
+- Authorization callback URL: `http://localhost:8787/github-callbacks`
+
+Required kiln-core env vars for GitHub sign-in:
+
+| Var | Notes |
+|---|---|
+| `GITHUB_OAUTH_CLIENT_ID` | GitHub OAuth App client id |
+| `GITHUB_OAUTH_CLIENT_SECRET` | GitHub OAuth App client secret. Never commit this. |
+| `GITHUB_OAUTH_CALLBACK_URL` | Optional. Defaults to `{KILN_CORE_URL}/github-callbacks`. |
+| `KILN_CORE_URL` | Public core URL. Default `http://localhost:8787`. |
+| `CORS_ORIGIN` | Web origin allowed to start sign-in. Default `http://localhost:3470`. |
+
+When a host exists, the public API shape is `https://api.<domain>/...` with callback `https://api.<domain>/github-callbacks`. This step does not buy or configure www.kiln.ai.
 
 `KILN_AGENT_DIR` defaults to `../kiln-agent` next to the core process. `KILN_REPO_DIR` is the clone the agent will work in.
 
@@ -89,7 +106,6 @@ The older path still works: write a GitHub issue with acceptance examples, then 
 
 ## Still missing after this slice
 
-- Hosted GitHub sign-in
 - Swimlane, state diagram, and MTR-style live stream
 - Pull request graph
 - AI reviewer
