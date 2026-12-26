@@ -16,7 +16,7 @@ npm install
 npm run dev -- -p 3470
 ```
 
-Open http://localhost:3470. Core allows this origin by default (`CORS_ORIGIN`). Sign in with GitHub when kiln-core has OAuth credentials, or with a local operator name during local development if those credentials are not set. Then submit a use case. The board polls `GET /boards` (`NEXT_PUBLIC_CORE_URL`, default `http://localhost:8787`).
+Open http://localhost:3470. Core allows this origin by default (`CORS_ORIGIN`). Sign in with GitHub when kiln-core has OAuth credentials, or with a local operator name during local development if those credentials are not set. Then submit a use case. The board polls `GET /boards` with the signed-in session token (`NEXT_PUBLIC_CORE_URL`, default `http://localhost:8787`).
 
 GitHub sign-in env vars live on kiln-core, not in the web app: `GITHUB_OAUTH_CLIENT_ID` and `GITHUB_OAUTH_CLIENT_SECRET`. The web app holds no GitHub credential.
 
