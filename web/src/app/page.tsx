@@ -157,10 +157,23 @@ export default function Home() {
     if (!session) return;
     let alive = true;
     const load = () =>
-      fetch(`${CORE_URL}/boards`)
-        .then((r) => r.json())
-        .then((b: Board) => {
-          if (alive) {
+      fetch(`${CORE_URL}/boards`, {
+        headers: { authorization: `Bearer ${session.token}` },
+      })
+        .then(async (r) => {
+          if (r.status === 401) {
+            clearSession();
+            if (alive) {
+              setSession(null);
+              setBoard(null);
+            }
+            return null;
+          }
+          if (!r.ok) throw new Error(await readError(r));
+          return (await r.json()) as Board;
+        })
+        .then((b) => {
+          if (alive && b) {
             setBoard({
               ...b,
               useCases: b.useCases ?? [],
