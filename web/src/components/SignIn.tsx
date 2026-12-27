@@ -7,11 +7,13 @@ import { FactoryLine, StationHeader } from "./StationChrome";
 export function SignIn({
   options,
   error: incomingError,
+  mock = false,
   onSignedIn,
   onGitHubSignIn,
 }: {
   options: SignInOptions | null;
   error?: string | null;
+  mock?: boolean;
   onSignedIn: (input: { displayName: string }) => Promise<void>;
   onGitHubSignIn: () => void;
 }) {
@@ -61,12 +63,17 @@ export function SignIn({
         <div className="panel w-full max-w-md shrink-0 p-6 sm:p-8">
           <h2 className="text-2xl font-semibold tracking-tight">Sign in</h2>
           <p className="mt-2 text-sm text-[var(--ink-muted)]">
-            {github
-              ? "Sign in with GitHub so the factory can identify who submitted the use case."
-              : local
-                ? "Local development sign-in. GitHub OAuth credentials are not set on kiln-core."
-                : "A signed-in person can submit a use case and start the factory."}
+            {mock
+              ? "kiln-core is unavailable. Sign in with a name to open the mock control room. This is not live factory data."
+              : github
+                ? "Sign in with GitHub so the factory can identify who submitted the use case."
+                : local
+                  ? "Local development sign-in. GitHub OAuth credentials are not set on kiln-core."
+                  : "A signed-in person can submit a use case and start the factory."}
           </p>
+          {mock && (
+            <p className="mt-4 station-chip chip-gold">Mock mode</p>
+          )}
 
           {github && (
             <button type="button" onClick={onGitHubSignIn} className="btn-navy mt-6 w-full px-4 py-3 text-sm">

@@ -219,6 +219,11 @@ body {
   border-color: var(--route-gold);
 }
 
+.mock-banner {
+  border-color: var(--route-gold);
+  background: #fffbeb;
+}
+
 .train-row {
   border: var(--rule);
   border-radius: 4px;
