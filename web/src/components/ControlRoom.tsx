@@ -29,12 +29,14 @@ export function ControlRoom({
   session,
   room,
   error,
+  mock = false,
   onSubmit,
   onSignOut,
 }: {
   session: StoredSession;
   room: RunsResponse | null;
   error: string | null;
+  mock?: boolean;
   onSubmit: (input: { request: string; acceptanceExamples: string[] }) => Promise<void>;
   onSignOut: () => void;
 }) {
@@ -47,7 +49,7 @@ export function ControlRoom({
   return (
     <div className="flex min-h-screen flex-col">
       <StationHeader
-        eyebrow="Live control room"
+        eyebrow={mock ? "Mock control room" : "Live control room"}
         trailing={`${session.displayName} · Control room`}
       />
       <div className="flex flex-1 flex-col lg:flex-row">
@@ -80,8 +82,8 @@ export function ControlRoom({
               </button>
             </div>
             <div className="flex items-center gap-2">
-              <span className={`h-2.5 w-2.5 rounded-full ${room?.live ? "bg-[var(--route-green)]" : "bg-[var(--route-gold)]"}`} />
-              {room?.live ? "Connected to GitHub" : "GitHub not configured"}
+              <span className={`h-2.5 w-2.5 rounded-full ${mock ? "bg-[var(--route-gold)]" : room?.live ? "bg-[var(--route-green)]" : "bg-[var(--route-gold)]"}`} />
+              {mock ? "Mock data · kiln-core not connected" : room?.live ? "Connected to GitHub" : "GitHub not configured"}
             </div>
           </div>
         </aside>
@@ -95,10 +97,19 @@ export function ControlRoom({
               </p>
             </div>
             <div className="panel flex items-center gap-2 px-3 py-2 text-xs">
-              <span className={`h-2 w-2 rounded-full ${room?.live ? "bg-[var(--route-green)]" : "bg-[var(--route-gold)]"}`} />
-              {room ? "Live trains from kiln-core" : "Loading trains"}
+              <span className={`h-2 w-2 rounded-full ${mock ? "bg-[var(--route-gold)]" : room?.live ? "bg-[var(--route-green)]" : "bg-[var(--route-gold)]"}`} />
+              {mock ? "Mock trains · not live factory data" : room ? "Live trains from kiln-core" : "Loading trains"}
             </div>
           </header>
+
+          {mock && (
+            <div className="panel mock-banner p-4 text-sm">
+              <div className="font-semibold">Mock control room</div>
+              <p className="mt-1 text-[var(--ink-muted)]">
+                kiln-core is unavailable, so this room shows mock trains. Do not treat them as live factory data. When a public core URL is configured and reachable, Kiln uses the live control room.
+              </p>
+            </div>
+          )}
 
           {error && (
             <div className="panel border-[var(--route-red)] p-4 text-sm text-[var(--route-red)]">Control room unavailable: {error}</div>

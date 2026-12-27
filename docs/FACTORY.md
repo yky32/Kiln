@@ -36,7 +36,7 @@ npm install
 npm run dev -- -p 3470
 ```
 
-Open http://localhost:3470. If kiln-core has `GITHUB_OAUTH_CLIENT_ID` and `GITHUB_OAUTH_CLIENT_SECRET`, sign in with GitHub. If those are unset, local development still accepts a local operator name. After sign-in, the control room shows factory runs as trains before any pull request exists.
+Open http://localhost:3470. If kiln-core has `GITHUB_OAUTH_CLIENT_ID` and `GITHUB_OAUTH_CLIENT_SECRET`, sign in with GitHub. If those are unset, local development still accepts a local operator name. After sign-in, the control room shows factory runs as trains before any pull request exists. If kiln-core is unreachable, the web app falls back to local name sign-in and a labelled mock control room until a public core URL is reachable.
 
 GitHub OAuth App settings for local development:
 

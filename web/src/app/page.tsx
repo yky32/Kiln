@@ -4,19 +4,9 @@ import { useEffect, useState } from "react";
 import type { RunsResponse, SignInOptions, UseCase } from "@kiln/types";
 import { ControlRoom } from "../components/ControlRoom";
 import { SignIn } from "../components/SignIn";
+import { CORE_URL, probeCore, readError } from "../lib/core";
+import { createMockSession, isMockSession, mockRuns } from "../lib/mock";
 import { clearSession, readSession, writeSession, type StoredSession } from "../lib/session";
-
-/** kiln-core's HTTP API. Web is a pure client — it holds no GitHub credential (ADR-009). */
-const CORE_URL = process.env.NEXT_PUBLIC_CORE_URL ?? "http://localhost:8787";
-
-async function readError(response: Response): Promise<string> {
-  try {
-    const body = (await response.json()) as { error?: string };
-    return body.error ?? `Request failed (${response.status})`;
-  } catch {
-    return `Request failed (${response.status})`;
-  }
-}
 
 function sessionFromBody(body: { token: string; session: { id: string; displayName: string; githubLogin: string | null } }): StoredSession {
   return {
@@ -34,6 +24,7 @@ export default function Home() {
   const [error, setError] = useState<string | null>(null);
   const [signInOptions, setSignInOptions] = useState<SignInOptions | null>(null);
   const [signInError, setSignInError] = useState<string | null>(null);
+  const [mock, setMock] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -47,19 +38,18 @@ export default function Home() {
       }
       if (returnedError) setSignInError(returnedError);
 
-      try {
-        const health = await fetch(`${CORE_URL}/health`);
-        if (health.ok) {
-          const body = (await health.json()) as { signIn?: SignInOptions };
-          if (!cancelled) setSignInOptions(body.signIn ?? { github: false, local: false });
-        } else if (!cancelled) {
-          setSignInError("kiln-core is unavailable.");
+      const options = await probeCore();
+      const unreachable = options === null;
+      if (!cancelled) {
+        setMock(unreachable);
+        if (unreachable) {
+          setSignInOptions({ github: false, local: true });
+        } else {
+          setSignInOptions(options);
         }
-      } catch {
-        if (!cancelled) setSignInError("kiln-core is unavailable.");
       }
 
-      if (ticket) {
+      if (ticket && !unreachable) {
         try {
           const response = await fetch(`${CORE_URL}/sessions`, {
             method: "POST",
@@ -79,25 +69,39 @@ export default function Home() {
 
       const stored = readSession();
       if (stored) {
-        try {
-          const response = await fetch(`${CORE_URL}/sessions/${stored.sessionId}`, {
-            headers: { authorization: `Bearer ${stored.token}` },
-          });
-          if (response.ok) {
-            const current = (await response.json()) as { id: string; displayName: string; githubLogin: string | null };
-            const next = {
-              token: stored.token,
-              displayName: current.displayName,
-              sessionId: current.id,
-              githubLogin: current.githubLogin,
-            };
-            writeSession(next);
-            if (!cancelled) setSession(next);
-          } else {
-            clearSession();
+        if (unreachable) {
+          const next = isMockSession(stored) ? stored : createMockSession(stored.displayName);
+          writeSession(next);
+          if (!cancelled) setSession(next);
+        } else if (isMockSession(stored)) {
+          clearSession();
+        } else {
+          try {
+            const response = await fetch(`${CORE_URL}/sessions/${stored.sessionId}`, {
+              headers: { authorization: `Bearer ${stored.token}` },
+            });
+            if (response.ok) {
+              const current = (await response.json()) as { id: string; displayName: string; githubLogin: string | null };
+              const next = {
+                token: stored.token,
+                displayName: current.displayName,
+                sessionId: current.id,
+                githubLogin: current.githubLogin,
+              };
+              writeSession(next);
+              if (!cancelled) setSession(next);
+            } else {
+              clearSession();
+            }
+          } catch {
+            if (!cancelled) {
+              setMock(true);
+              setSignInOptions({ github: false, local: true });
+              const next = createMockSession(stored.displayName);
+              writeSession(next);
+              setSession(next);
+            }
           }
-        } catch {
-          if (!cancelled) setSession(stored);
         }
       }
       if (!cancelled) setReady(true);
@@ -113,6 +117,11 @@ export default function Home() {
 
   useEffect(() => {
     if (!session) return;
+    if (mock || isMockSession(session)) {
+      setRoom(mockRuns(session));
+      setError(null);
+      return;
+    }
     let alive = true;
     const load = () =>
       fetch(`${CORE_URL}/runs`, {
@@ -145,7 +154,7 @@ export default function Home() {
       alive = false;
       clearInterval(t);
     };
-  }, [session, moving]);
+  }, [session, moving, mock]);
 
   if (!ready) return null;
 
@@ -154,11 +163,18 @@ export default function Home() {
       <SignIn
         options={signInOptions}
         error={signInError}
+        mock={mock}
         onGitHubSignIn={() => {
           const returnTo = window.location.origin;
           window.location.href = `${CORE_URL}/github-authorizations?returnTo=${encodeURIComponent(returnTo)}`;
         }}
         onSignedIn={async ({ displayName }) => {
+          if (mock) {
+            const next = createMockSession(displayName);
+            writeSession(next);
+            setSession(next);
+            return;
+          }
           const response = await fetch(`${CORE_URL}/sessions`, {
             method: "POST",
             headers: { "content-type": "application/json" },
@@ -178,12 +194,16 @@ export default function Home() {
       session={session}
       room={room}
       error={error}
+      mock={mock || isMockSession(session)}
       onSignOut={() => {
         clearSession();
         setSession(null);
         setRoom(null);
       }}
       onSubmit={async ({ request, acceptanceExamples }) => {
+        if (mock || isMockSession(session)) {
+          throw new Error("Starting a factory run needs kiln-core. This room is showing mock trains.");
+        }
         const response = await fetch(`${CORE_URL}/use-cases`, {
           method: "POST",
           headers: {
