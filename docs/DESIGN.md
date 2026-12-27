@@ -34,6 +34,6 @@
 
 ## Reference
 
-See `web/src/app/globals.css` and the sign-in, board, use-case, and factory-run views.
+See `web/src/app/globals.css` and the sign-in, control room, use-case, and factory-run views. Factory progress still reads as a line of stations. On the control room, each run is a train on that line.
 
 **Do not switch design system without updating this file.**

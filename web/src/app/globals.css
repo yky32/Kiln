@@ -215,6 +215,26 @@ body {
   border-radius: 4px 4px 0 0;
 }
 
+.waiting-panel {
+  border-color: var(--route-gold);
+}
+
+.train-row {
+  border: var(--rule);
+  border-radius: 4px;
+  background: var(--paper);
+  padding: 1rem;
+}
+
+.train-row.is-held {
+  border-color: var(--route-gold);
+}
+
+.train-row.is-waiting {
+  border-color: var(--route-red);
+  background: #fff8f4;
+}
+
 @media (max-width: 840px) {
   .factory-line::before {
     left: 10%;

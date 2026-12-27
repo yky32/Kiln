@@ -257,6 +257,50 @@ type RunEvent = {
 }
 ```
 
+## Control room
+
+Derived on `GET /runs`. Not stored. One project is a line. Until projects exist, the current factory is one line named Factory. Each use case or unlinked pull request is a train.
+
+```ts
+type HoldReason = 'check_failed' | 'review_open' | 'person_must_act'
+type TrainMotion = 'moving' | 'held' | 'arrived'
+
+type ControlTrain = {
+  id: string
+  useCaseId: string | null
+  runId: string | null
+  request: string
+  requestedBy: string
+  mine: boolean
+  repo: string
+  status: string
+  stage: string
+  station: number
+  motion: TrainMotion
+  held: boolean
+  holdReasons: HoldReason[]
+  waitingOnYou: boolean
+  prUrl: string | null
+  prNumber: number | null
+  workItemStatus: WorkItemStatus | null
+  error: string | null
+  updatedAt: string
+}
+
+type ControlLine = {
+  id: string
+  name: string
+  trains: ControlTrain[]
+}
+
+type RunsResponse = {
+  live: boolean
+  lines: ControlLine[]
+}
+```
+
+A train is held when a check failed, a review is open, or a person must act. `waitingOnYou` is true when that held train was requested by the signed-in person. Merge stays on GitHub.
+
 ## Notes
 
 - Keep models simple at first
