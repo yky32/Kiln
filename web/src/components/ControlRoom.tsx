@@ -1,8 +1,12 @@
 "use client";
 
-import type { ControlTrain, HoldReason, RunsResponse } from "@kiln/types";
+import { useEffect, useMemo, useState } from "react";
+import type { ControlTrain, HoldReason, PullRequestGraph as PullRequestGraphBody, RunsResponse } from "@kiln/types";
 import { FACTORY_STATIONS, FactoryLine, StationHeader } from "./StationChrome";
+import { PullRequestGraph } from "./PullRequestGraph";
 import { UseCaseForm } from "./UseCaseForm";
+import { CORE_URL, readError } from "../lib/core";
+import { mockPullRequestGraph } from "../lib/mock";
 import type { StoredSession } from "../lib/session";
 
 const HOLD_LABEL: Record<HoldReason, string> = {
@@ -25,6 +29,20 @@ function trainsOf(room: RunsResponse | null): ControlTrain[] {
   return room?.lines.flatMap((line) => line.trains) ?? [];
 }
 
+function pullRequestPath(train: ControlTrain): string | null {
+  if (train.prNumber == null) return null;
+  const [owner, repo] = train.repo.split("/");
+  if (!owner || !repo) return null;
+  return `/pull-requests/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/${train.prNumber}`;
+}
+
+function defaultTrainId(trains: ControlTrain[]): string | null {
+  const waiting = trains.find((train) => train.waitingOnYou && train.prNumber != null);
+  if (waiting) return waiting.id;
+  const withPr = trains.find((train) => train.prNumber != null);
+  return withPr?.id ?? null;
+}
+
 export function ControlRoom({
   session,
   room,
@@ -45,6 +63,65 @@ export function ControlRoom({
   const waiting = trains.filter((train) => train.waitingOnYou);
   const held = trains.filter((train) => train.held);
   const moving = trains.filter((train) => train.motion === "moving");
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [graph, setGraph] = useState<PullRequestGraphBody | null>(null);
+  const [graphError, setGraphError] = useState<string | null>(null);
+  const [graphLoading, setGraphLoading] = useState(false);
+
+  const selected = useMemo(() => {
+    const id = selectedId && trains.some((train) => train.id === selectedId) ? selectedId : defaultTrainId(trains);
+    return trains.find((train) => train.id === id) ?? null;
+  }, [selectedId, room]);
+
+  useEffect(() => {
+    if (!selected || selected.prNumber == null) {
+      setGraph(null);
+      setGraphError(null);
+      setGraphLoading(false);
+      return;
+    }
+    if (mock) {
+      setGraph(mockPullRequestGraph(selected));
+      setGraphError(null);
+      setGraphLoading(false);
+      return;
+    }
+    const path = pullRequestPath(selected);
+    if (!path) {
+      setGraph(null);
+      setGraphError("This train has no pull request path.");
+      return;
+    }
+    let alive = true;
+    setGraphLoading(true);
+    fetch(`${CORE_URL}${path}`, {
+      headers: { authorization: `Bearer ${session.token}` },
+    })
+      .then(async (response) => {
+        if (!response.ok) throw new Error(await readError(response));
+        return (await response.json()) as PullRequestGraphBody;
+      })
+      .then((body) => {
+        if (!alive) return;
+        setGraph(body);
+        setGraphError(null);
+      })
+      .catch((err) => {
+        if (!alive) return;
+        setGraph(null);
+        setGraphError(err instanceof Error ? err.message : String(err));
+      })
+      .finally(() => {
+        if (alive) setGraphLoading(false);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [mock, selected, session.token]);
+
+  function openPullRequest(train: ControlTrain) {
+    setSelectedId(train.id);
+  }
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -93,7 +170,7 @@ export function ControlRoom({
             <div>
               <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Control room</h1>
               <p className="mt-1.5 text-sm text-[var(--ink-muted)]">
-                Every visible run is a train. Held trains wait on a check, a review, or a person. Merge stays on GitHub.
+                Every visible run is a train. Held trains wait on a check, a review, or a person. Open the GitHub pull request from a waiting train. The room shows that pull request as a graph of commits, checks, and review. Merge stays on GitHub.
               </p>
             </div>
             <div className="panel flex items-center gap-2 px-3 py-2 text-xs">
@@ -106,7 +183,7 @@ export function ControlRoom({
             <div className="panel mock-banner p-4 text-sm">
               <div className="font-semibold">Mock control room</div>
               <p className="mt-1 text-[var(--ink-muted)]">
-                kiln-core is unavailable, so this room shows mock trains. Do not treat them as live factory data. When a public core URL is configured and reachable, Kiln uses the live control room.
+                kiln-core is unavailable, so this room shows mock trains and a sample pull request graph. Do not treat them as live factory data. When a public core URL is configured and reachable, Kiln uses the live control room and live GitHub data.
               </p>
             </div>
           )}
@@ -134,7 +211,13 @@ export function ControlRoom({
                       </div>
                     </div>
                     {train.prUrl ? (
-                      <a href={train.prUrl} target="_blank" rel="noreferrer" className="btn-navy shrink-0 px-3 py-1.5 text-xs">
+                      <a
+                        href={train.prUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="btn-navy shrink-0 px-3 py-1.5 text-xs"
+                        onClick={() => openPullRequest(train)}
+                      >
                         Open pull request
                       </a>
                     ) : (
@@ -145,6 +228,10 @@ export function ControlRoom({
               </ul>
             )}
           </section>
+
+          {(selected?.prNumber != null || graphLoading || graphError) && (
+            <PullRequestGraph graph={graph} error={graphError} loading={graphLoading} mock={mock} />
+          )}
 
           {lines.map((line) => (
             <section key={line.id} className="panel p-5 sm:p-6">
@@ -166,14 +253,16 @@ export function ControlRoom({
                   {line.trains.map((train) => (
                     <li
                       key={train.id}
-                      className={`train-row ${train.waitingOnYou ? "is-waiting" : ""} ${train.held ? "is-held" : ""}`}
+                      className={`train-row ${train.waitingOnYou ? "is-waiting" : ""} ${train.held ? "is-held" : ""} ${selected?.id === train.id ? "is-selected" : ""}`}
                     >
                       <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
                         <span className={`mt-0.5 shrink-0 ${train.waitingOnYou ? "station-chip chip-red" : MOTION_CHIP[train.motion]}`}>
                           {train.waitingOnYou ? "waiting on you" : train.motion}
                         </span>
                         <div className="min-w-0 flex-1">
-                          <div className="text-sm font-semibold">{train.request}</div>
+                          <button type="button" className="text-left text-sm font-semibold" onClick={() => setSelectedId(train.id)}>
+                            {train.request}
+                          </button>
                           <div className="mt-1 text-xs text-[var(--ink-muted)]">
                             {train.requestedBy}
                             {train.mine ? " · yours" : ""}
@@ -197,7 +286,13 @@ export function ControlRoom({
                           {train.error && <div className="mt-2 text-xs text-[var(--route-red)]">{train.error}</div>}
                         </div>
                         {train.prUrl ? (
-                          <a href={train.prUrl} target="_blank" rel="noreferrer" className="btn-ghost shrink-0 px-3 py-1.5 text-xs">
+                          <a
+                            href={train.prUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="btn-ghost shrink-0 px-3 py-1.5 text-xs"
+                            onClick={() => openPullRequest(train)}
+                          >
                             Open PR
                           </a>
                         ) : (

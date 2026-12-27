@@ -317,6 +317,60 @@ export type RunsResponse = {
   lines: ControlLine[];
 };
 
+// ─── Pull request graph ──────────────────────────────────────────────────────
+
+export type CheckVerdict = "pass" | "fail" | "pending" | "none";
+
+export type PullRequestCommit = {
+  sha: string;
+  shortSha: string;
+  message: string;
+  author: string;
+  committedAt: string;
+  htmlUrl: string;
+  parents: string[];
+};
+
+export type PullRequestCheck = {
+  name: string;
+  status: string;
+  conclusion: string | null;
+  state: CheckVerdict;
+  htmlUrl: string | null;
+};
+
+export type PullRequestReview = {
+  id: number;
+  reviewer: string;
+  state: "approved" | "changes_requested" | "commented" | "dismissed" | "pending";
+  submittedAt: string | null;
+  htmlUrl: string | null;
+};
+
+export type PullRequestSummary = {
+  repo: string;
+  number: number;
+  title: string;
+  branch: string;
+  state: "open" | "closed";
+  merged: boolean;
+  htmlUrl: string;
+  headSha: string;
+  author: string;
+  checksState: CheckVerdict;
+  reviewState: "approved" | "changes_requested" | "none";
+  updatedAt: string;
+};
+
+/** Live GitHub graph of one pull request. Derived. Not stored. Merge stays on GitHub. */
+export type PullRequestGraph = {
+  live: boolean;
+  pullRequest: PullRequestSummary;
+  commits: PullRequestCommit[];
+  checks: PullRequestCheck[];
+  reviews: PullRequestReview[];
+};
+
 // ─── API ─────────────────────────────────────────────────────────────────────
 
 export type BoardResponse = {
