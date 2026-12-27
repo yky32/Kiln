@@ -23,7 +23,7 @@ export function SignIn({
     event.preventDefault();
     const name = displayName.trim();
     if (!name) {
-      setError("Enter the name you want on the board.");
+      setError("Enter the name you want in the control room.");
       return;
     }
     setBusy(true);
@@ -43,7 +43,7 @@ export function SignIn({
 
   return (
     <div className="flex min-h-screen flex-col">
-      <StationHeader eyebrow="Code, refined until green" trailing="Station board" />
+      <StationHeader eyebrow="Code, refined until green" trailing="Control room" />
       <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col justify-center gap-10 px-4 py-10 lg:flex-row lg:items-center lg:gap-16 lg:px-8">
         <div className="min-w-0 flex-1">
           <h1 className="max-w-xl text-4xl font-semibold tracking-tight sm:text-5xl">

@@ -274,6 +274,49 @@ export type CreateUseCaseRequest = {
   repo?: string;
 };
 
+// ─── Control room ────────────────────────────────────────────────────────────
+
+/** Why a train is stopped. Matches the confirmed control-room holds. */
+export type HoldReason = "check_failed" | "review_open" | "person_must_act";
+
+export type TrainMotion = "moving" | "held" | "arrived";
+
+/** One factory run on a line. Derived. Not stored. */
+export type ControlTrain = {
+  id: string;
+  useCaseId: string | null;
+  runId: string | null;
+  request: string;
+  requestedBy: string;
+  mine: boolean;
+  repo: string;
+  status: string;
+  stage: string;
+  /** Index into Request, Build, CI, Review, Green, Merge. */
+  station: number;
+  motion: TrainMotion;
+  held: boolean;
+  holdReasons: HoldReason[];
+  waitingOnYou: boolean;
+  prUrl: string | null;
+  prNumber: number | null;
+  workItemStatus: WorkItemStatus | null;
+  error: string | null;
+  updatedAt: string;
+};
+
+/** One project is a line. Until projects exist, the factory is one line. */
+export type ControlLine = {
+  id: string;
+  name: string;
+  trains: ControlTrain[];
+};
+
+export type RunsResponse = {
+  live: boolean;
+  lines: ControlLine[];
+};
+
 // ─── API ─────────────────────────────────────────────────────────────────────
 
 export type BoardResponse = {

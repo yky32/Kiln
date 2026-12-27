@@ -42,7 +42,7 @@ export function UseCaseForm({
     <form onSubmit={submit} className="panel p-5 sm:p-6">
       <div className="panel-label">New use case</div>
       <p className="mt-1 text-sm text-[var(--ink-muted)]">
-        Submit a request. The factory starts, and the board shows progress before a pull request exists.
+        Submit a request. The factory starts, and the control room shows the train before a pull request exists.
       </p>
       <label className="mt-5 block text-xs font-semibold uppercase tracking-widest text-[var(--ink-muted)]" htmlFor="use-case-request">
         Use case

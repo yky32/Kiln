@@ -2,7 +2,7 @@
 
 The factory starts from a signed-in person on the web app. Human merge stays on GitHub. Kiln never merges.
 
-**Sign in → submit a use case → factory starts → board shows progress before a PR exists → PR is linked when it opens → human merges by hand.**
+**Sign in → land on the control room → submit a use case → factory starts → the room shows the train before a PR exists → PR is linked when it opens → human merges by hand.**
 
 This slice is thin on purpose: one target repo, z.ai only, current kiln-agent tools. Sign in with GitHub when OAuth credentials are set. Local operator sign-in remains only for local development when those credentials are missing.
 
@@ -36,7 +36,7 @@ npm install
 npm run dev -- -p 3470
 ```
 
-Open http://localhost:3470. If kiln-core has `GITHUB_OAUTH_CLIENT_ID` and `GITHUB_OAUTH_CLIENT_SECRET`, sign in with GitHub. If those are unset, local development still accepts a local operator name. The board can show factory runs before any pull request exists.
+Open http://localhost:3470. If kiln-core has `GITHUB_OAUTH_CLIENT_ID` and `GITHUB_OAUTH_CLIENT_SECRET`, sign in with GitHub. If those are unset, local development still accepts a local operator name. After sign-in, the control room shows factory runs as trains before any pull request exists.
 
 GitHub OAuth App settings for local development:
 
@@ -59,13 +59,13 @@ When a host exists, the public API shape is `https://api.<domain>/...` with call
 
 ## 2. Submit a use case
 
-On the board, enter a request such as:
+On the control room, enter a request such as:
 
 > I want to build a user registration referencing an Uber-like app
 
 Acceptance examples are optional. If you leave them empty, the factory writes defaults so the builder can start.
 
-The web app posts `POST /use-cases` to kiln-core. Core records the use case, starts kiln-agent, and the board shows the run immediately.
+The web app posts `POST /use-cases` to kiln-core. Core records the use case, starts kiln-agent, and the control room shows the run as a train immediately.
 
 ## 3. Watch the run, then the pull request
 
