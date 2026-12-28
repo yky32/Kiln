@@ -34,6 +34,6 @@
 
 ## Reference
 
-See `web/src/app/globals.css` and the sign-in, control room, use-case, and factory-run views. Factory progress still reads as a line of stations. On the control room, each run is a train on that line.
+See `web/src/app/globals.css` and the sign-in, control room, use-case, and factory-run views. Factory progress still reads as a line of stations. On the control room, each run is a train on that line. A pull request graph uses the same circular stations and thick route bar for commits, checks, and review.
 
 **Do not switch design system without updating this file.**

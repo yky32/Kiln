@@ -1,4 +1,4 @@
-import type { ControlTrain, RunsResponse } from "@kiln/types";
+import type { ControlTrain, PullRequestGraph, RunsResponse } from "@kiln/types";
 import type { StoredSession } from "./session";
 
 const MOCK_TOKEN_PREFIX = "mock.";
@@ -120,5 +120,70 @@ export function mockRuns(session: StoredSession): RunsResponse {
   return {
     live: false,
     lines: [{ id: "factory", name: "Factory", trains }],
+  };
+}
+
+/** Sample pull request graph used only while kiln-core is unreachable. */
+export function mockPullRequestGraph(train: ControlTrain): PullRequestGraph | null {
+  if (train.prNumber == null || !train.prUrl) return null;
+  const failed = train.holdReasons.includes("check_failed");
+  const approved = train.workItemStatus === "green";
+  const sha = failed ? "c0ffee1c0ffee1c0ffee1c0ffee1c0ffee1c0ff" : "a11ce00a11ce00a11ce00a11ce00a11ce00a11c";
+  return {
+    live: false,
+    pullRequest: {
+      repo: train.repo,
+      number: train.prNumber,
+      title: train.request,
+      branch: "agent/mock-pr",
+      state: "open",
+      merged: false,
+      htmlUrl: train.prUrl,
+      headSha: sha,
+      author: "kiln-agent",
+      checksState: failed ? "fail" : "pass",
+      reviewState: approved ? "approved" : train.holdReasons.includes("review_open") ? "none" : "none",
+      updatedAt: train.updatedAt,
+    },
+    commits: [
+      {
+        sha: "b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b",
+        shortSha: "b0b0b0b",
+        message: "Start the change on a factory branch",
+        author: "kiln-agent",
+        committedAt: train.updatedAt,
+        htmlUrl: `${train.prUrl}/commits`,
+        parents: [],
+      },
+      {
+        sha,
+        shortSha: sha.slice(0, 7),
+        message: train.request,
+        author: "kiln-agent",
+        committedAt: train.updatedAt,
+        htmlUrl: `${train.prUrl}/commits`,
+        parents: ["b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b"],
+      },
+    ],
+    checks: [
+      {
+        name: "check",
+        status: "completed",
+        conclusion: failed ? "failure" : "success",
+        state: failed ? "fail" : "pass",
+        htmlUrl: train.prUrl,
+      },
+    ],
+    reviews: approved
+      ? [
+          {
+            id: 1,
+            reviewer: "reviewer",
+            state: "approved",
+            submittedAt: train.updatedAt,
+            htmlUrl: train.prUrl,
+          },
+        ]
+      : [],
   };
 }

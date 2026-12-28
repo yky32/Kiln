@@ -80,6 +80,8 @@ kiln-agent:
 
 The board shows those stages before the pull request exists. When the pull request opens, the run links it. After reconcile, the pull request also appears as a work item.
 
+From a waiting train, Open pull request opens the GitHub pull request. The control room also shows that pull request as a graph of commits, checks, and review, loaded from `GET /pull-requests/:owner/:repo/:number` on kiln-core. Merge stays on GitHub.
+
 | Use case status | Meaning |
 |---|---|
 | `queued` | Waiting for the current factory run to finish |
@@ -107,7 +109,6 @@ The older path still works: write a GitHub issue with acceptance examples, then 
 ## Still missing after this slice
 
 - Swimlane, state diagram, and MTR-style live stream
-- Pull request graph
 - AI reviewer
 - Automatic fix loops when CI fails or review requests changes
 - Human review surface on the board

@@ -240,6 +240,42 @@ body {
   background: #fff8f4;
 }
 
+.train-row.is-selected {
+  box-shadow: 0 0 0 2px var(--route-blue);
+}
+
+.pr-graph {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding-left: 0.15rem;
+}
+
+.pr-graph::before {
+  content: "";
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  bottom: 8px;
+  width: 8px;
+  background: var(--route-blue);
+  border-radius: 999px;
+}
+
+.pr-graph-node {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.pr-graph-node .station-dot {
+  flex-shrink: 0;
+  margin-top: 0.15rem;
+}
+
 @media (max-width: 840px) {
   .factory-line::before {
     left: 10%;

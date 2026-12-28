@@ -301,6 +301,63 @@ type RunsResponse = {
 
 A train is held when a check failed, a review is open, or a person must act. `waitingOnYou` is true when that held train was requested by the signed-in person. Merge stays on GitHub.
 
+## Pull request graph
+
+Derived on `GET /pull-requests/:owner/:repo/:number`. Not stored. The control room shows this graph when a person opens a train's pull request. Nested collections are `GET .../commits`, `GET .../checks`, and `GET .../reviews`. Kiln never merges.
+
+```ts
+type CheckVerdict = 'pass' | 'fail' | 'pending' | 'none'
+
+type PullRequestCommit = {
+  sha: string
+  shortSha: string
+  message: string
+  author: string
+  committedAt: string
+  htmlUrl: string
+  parents: string[]
+}
+
+type PullRequestCheck = {
+  name: string
+  status: string
+  conclusion: string | null
+  state: CheckVerdict
+  htmlUrl: string | null
+}
+
+type PullRequestReview = {
+  id: number
+  reviewer: string
+  state: 'approved' | 'changes_requested' | 'commented' | 'dismissed' | 'pending'
+  submittedAt: string | null
+  htmlUrl: string | null
+}
+
+type PullRequestSummary = {
+  repo: string
+  number: number
+  title: string
+  branch: string
+  state: 'open' | 'closed'
+  merged: boolean
+  htmlUrl: string
+  headSha: string
+  author: string
+  checksState: CheckVerdict
+  reviewState: 'approved' | 'changes_requested' | 'none'
+  updatedAt: string
+}
+
+type PullRequestGraph = {
+  live: boolean
+  pullRequest: PullRequestSummary
+  commits: PullRequestCommit[]
+  checks: PullRequestCheck[]
+  reviews: PullRequestReview[]
+}
+```
+
 ## Notes
 
 - Keep models simple at first
