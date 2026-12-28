@@ -284,6 +284,10 @@ type ControlTrain = {
   prNumber: number | null
   workItemStatus: WorkItemStatus | null
   error: string | null
+  /** True after the AI reviewer recorded a verdict on this run. */
+  reviewerRan?: boolean
+  reviewVerdict?: 'approved' | 'changes_requested' | null
+  reviewSummary?: string | null
   updatedAt: string
 }
 
@@ -299,7 +303,7 @@ type RunsResponse = {
 }
 ```
 
-A train is held when a check failed, a review is open, or a person must act. `waitingOnYou` is true when that held train was requested by the signed-in person. Merge stays on GitHub.
+A train is held when a check failed, a review is open, or a person must act. After CI, a factory train stays at CI until the AI reviewer records a verdict. Review then means that reviewer ran. `waitingOnYou` is true when that held train was requested by the signed-in person. Merge stays on GitHub.
 
 ## Pull request graph
 
