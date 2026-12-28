@@ -17,31 +17,26 @@ Four structural reasons, each sufficient alone:
 
 Next.js stays for **web only**. Web is a client of kiln-core's HTTP API.
 
-## Decision 2 — All TypeScript, because the agent SDK forces it and nothing else argues otherwise
+## Decision 2 — All TypeScript
 
-**The Claude Agent SDK exists only in TypeScript and Python.** Verified against source (`anthropics/claude-agent-sdk-typescript` v0.3.357, `claude-agent-sdk-python` v0.2.204). No Go, no Kotlin/Java.
+**Amended 2026-12-28.** The original argument for TypeScript was that the Claude Agent SDK exists only in TS and Python, and its `canUseTool` + `hooks` were the only way to get runtime enforcement. That premise no longer holds: **kiln-agent is now an owned runtime with zero npm dependencies**, using a `Provider` interface with z.ai as the first adapter (see `docs/SDK.md`). The Claude Agent SDK is a pattern reference only, not a dependency.
 
-This matters more than I first judged. Reading the SDK source, it has the **runtime primitives for every HARNESS.md principle**:
-
-| HARNESS.md principle | SDK primitive | Hits in source |
-|---|---|---|
-| Approval gates | `canUseTool` — Kiln's state machine decides, per tool call, whether the agent may proceed | 27 |
-| Isolation | `sandbox` | 29 |
-| Least privilege | `allowedTools` / `disallowedTools` / `permissionMode` | 7 / 6 / 5 |
-| Role boundaries | `subagents` — builder and reviewer are different agent configs | 24 |
-| Evidence loops | `hooks: PreToolUse / PostToolUse` — every tool call emits an event Kiln receives | 11 / 4 |
-| Visibility | `maxTurns` (maps to loop count), `maxBudgetUsd`, `forkSession` | 2 / 2 / 14 |
-
-`canUseTool` is the one that changes the picture. ADR-004 said "v1 UI-enforced, v2 runtime enforcement." `canUseTool` **is** v2's runtime enforcement — kiln-core's approval gate hooks directly into the agent's execution loop. Shell-out-to-CLI cannot do this; the CLI has no seam for an external orchestrator.
-
-So: the **agent** must be TS or Python. Given that:
+What survives from the original reasoning:
 
 - **Web is already TypeScript.** Dashboard `Board` type, agent `KilnEvent` type, core `WorkItem` type are one definition, imported three ways — not three copies that drift.
-- **pstack is TypeScript.** Kiln is built around pstack. Same language means its primitives can be imported, not ported.
-- **kiln-core does no ML, no data science.** It is HTTP + git + a state machine. Bun runs this faster than Python and `bun build --compile` produces a single binary; `bun:sqlite` is built in.
-- **Go and Kotlin are out** unless the agent gives up `canUseTool` and hooks — which means giving up v2 runtime enforcement.
+- **pstack is TypeScript.** Kiln is built around pstack. Same language means its patterns can be read directly.
+- **kiln-core does no ML, no data science.** It is HTTP + git + a state machine. Bun runs this well and `bun build --compile` produces a single binary; `bun:sqlite` is built in.
+- **kiln-agent is plain TypeScript on Node 22** (`--experimental-strip-types`). No SDK, no runtime dependency.
 
-Python is a defensible second choice only if v3 wants the agent to share a process with Hermes. Nothing in v1–v2 needs that.
+### Why the agent stopped depending on the Claude Agent SDK
+
+1. **Regional availability.** Claude is not available in Hong Kong. A runtime that depends on it cannot run where its owner lives.
+2. **The permission pipeline is fixed in the SDK.** ADR-ROLES needs role-level policy (QA cannot write) evaluated before mode. The SDK's order — hooks → deny → ask → mode → allow → `canUseTool` — has no slot for that. Owning the loop means owning the order.
+3. **Model routing is the point.** Kiln's router picks per role (z.ai for coding, Grok via x-oauth later). A vendor SDK that routes to one vendor defeats the purpose.
+
+What Kiln keeps from the SDK — as pattern, not code: the agent loop shape (model decides, SDK executes), the permission evaluation order, `PreToolUse`/`PostToolUse` hooks, session resume, and subagent context isolation. `docs/SDK.md` is the design; `kiln-agent/src/core/loop.ts` is the implementation.
+
+Python is no longer under consideration for any layer. Hermes integration, if it ever happens, is a separate consumer of the same HTTP API, not a shared runtime.
 
 ## Decision 3 — Three repos, not a monorepo
 
@@ -71,10 +66,10 @@ Agent changes most. If agent and core share a repo, every prompt tweak redeploys
                ▼                               ▼
 ┌──────────────────────────────┐  ┌──────────────────────────────┐
 │  yky32/kiln-core             │  │  yky32/kiln-agent            │
-│  Bun + Hono, bun:sqlite      │  │  Claude Agent SDK (TS)       │
-│  LoopEngine · GitConnector   │  │  builder · reviewer          │
-│  reconcile cron · webhooks   │◄─┤  canUseTool → core HTTP      │
-│  git ops (patch-id)          │  │  hooks → core evidence API   │
+│  Bun + Hono, bun:sqlite      │  │  Owned runtime (TS, Node 22) │
+│  LoopEngine · GitConnector   │  │  zero npm dependencies       │
+│  reconcile cron · webhooks   │◄─┤  Provider interface → z.ai   │
+│  git ops (patch-id)          │  │  tools · loop · sessions     │
 │  → Mac mini                  │  │  → Mac mini (same host)      │
 └──────────────────────────────┘  └──────────────────────────────┘
 ```
@@ -95,8 +90,9 @@ web ──HTTP──▶ core
   └── import ────────▶ @kiln/types
 ```
 
-- core never imports agent. core **spawns** agent as a process (v2).
-- agent calls core's HTTP API for approval decisions (`canUseTool`) and to post evidence (hooks). Agent holds no GitHub credential beyond what core grants per task.
+- core never imports agent. core **spawns** agent as a process.
+- agent calls core's HTTP API to read the use case, report stage events, and post evidence. It holds no GitHub credential beyond what core grants per task (`KILN_AGENT_SECRET`).
+- Permission evaluation (hooks → deny → ask → role → mode → allow → callback) lives **inside** kiln-agent. The role layer is why the SDK is owned — see Decision 2.
 - web calls core's HTTP API. Web holds no credential.
 
 ## Consequences
@@ -104,7 +100,8 @@ web ──HTTP──▶ core
 - **PR #6's connector code does not merge as-is.** It is ported: engine, connector, store logic move to `kiln-core` as Hono routes; `store.ts` moves from `better-sqlite3` to `bun:sqlite`; types move to `packages/types`. Logic unchanged.
 - **Three CI pipelines** (web, core, agent). Core and agent are simple: typecheck + test + build.
 - **Version skew is possible.** Agent pins a types commit. A breaking types change is a major bump and an explicit agent update. Acceptable: contract changes are rare and deliberate.
-- **Bun runtime risk.** The Claude Agent SDK targets Node; it runs under Bun's compat layer but is less proven there. Fallback: agent runs on Node + tsx, core stays Bun. This does not affect the repo split.
+- **Two runtimes, one language.** core on Bun, agent on Node 22. The split is deliberate: agent runs where the Provider adapters are proven (Node), core runs where `bun:sqlite` and single-binary compile matter. Both are TypeScript; `@kiln/types` is shared unchanged.
+- **Zero-dependency agent is a feature.** `kiln-agent/package.json` has `dependencies: {}`. Every harness rule — loop, permission order, hooks, sessions — is code in this repo, not a vendor's. Replacing it means rewriting, not swapping a package.
 - **ARCHITECTURE.md** is updated to name the runtime (Bun) and the repo boundaries. The component list is unchanged.
 
 ## What this does not decide
