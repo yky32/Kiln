@@ -353,6 +353,15 @@ export function ControlRoom({
                           )}
                         </div>
 
+                        {(selectedOnLine.thinkingPlaybook || selectedOnLine.thinkingStep) && (
+                          <p className="mt-3 text-sm">
+                            Thinking
+                            {selectedOnLine.thinkingPlaybook ? ` · ${selectedOnLine.thinkingPlaybook}` : ""}
+                            {selectedOnLine.thinkingStep ? ` · ${selectedOnLine.thinkingStep}` : ""}
+                            {selectedOnLine.thinkingNote ? ` · ${selectedOnLine.thinkingNote}` : ""}
+                          </p>
+                        )}
+
                         {selectedOnLine.waitingOnYou ? (
                           <HumanReview
                             train={selectedOnLine}

@@ -1,4 +1,11 @@
-import type { GitHubRepoOption, GitHubReposResponse, Project, ProjectsResponse } from "@kiln/types";
+import type {
+  GitHubRepoOption,
+  GitHubReposResponse,
+  Project,
+  ProjectsResponse,
+  ThinkingProcess,
+  UpdateThinkingProcessRequest,
+} from "@kiln/types";
 import { CORE_URL, probeCore, readError } from "./core";
 import { isMockSession } from "./mock";
 import { readSession, type StoredSession } from "./session";
@@ -53,6 +60,31 @@ export async function listGitHubRepos(session: StoredSession): Promise<GitHubRep
   });
   if (!response.ok) throw new Error(await readError(response));
   return ((await response.json()) as GitHubReposResponse).repos ?? [];
+}
+
+export async function getThinkingProcess(session: StoredSession, projectId: string): Promise<ThinkingProcess> {
+  const response = await fetch(`${CORE_URL}/projects/${encodeURIComponent(projectId)}/thinking-processes`, {
+    headers: { authorization: `Bearer ${session.token}` },
+  });
+  if (!response.ok) throw new Error(await readError(response));
+  return (await response.json()) as ThinkingProcess;
+}
+
+export async function updateThinkingProcess(
+  session: StoredSession,
+  projectId: string,
+  body: UpdateThinkingProcessRequest,
+): Promise<ThinkingProcess> {
+  const response = await fetch(`${CORE_URL}/projects/${encodeURIComponent(projectId)}/thinking-processes`, {
+    method: "PUT",
+    headers: {
+      "content-type": "application/json",
+      authorization: `Bearer ${session.token}`,
+    },
+    body: JSON.stringify(body),
+  });
+  if (!response.ok) throw new Error(await readError(response));
+  return (await response.json()) as ThinkingProcess;
 }
 
 export async function connectProjectRepo(session: StoredSession, projectId: string, repo: string): Promise<Project> {

@@ -30,13 +30,23 @@ function GitReposIcon() {
   );
 }
 
+function ThinkingIcon() {
+  return (
+    <svg className="setup-nav-icon" viewBox="0 0 20 20" aria-hidden="true">
+      <circle cx="10" cy="10" r="7.2" fill="#fff" stroke="currentColor" strokeWidth="1.6" />
+      <path d="M10 5.4v4.2l2.8 1.8" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 const TABS = [
   { href: "/", key: "room" as const, label: "Control room", Icon: ControlRoomIcon },
   { href: "/setup/project", key: "project" as const, label: "Project", Icon: ProjectIcon },
   { href: "/setup/repos", key: "repos" as const, label: "Git repos", Icon: GitReposIcon },
+  { href: "/setup/thinking", key: "thinking" as const, label: "Thinking", Icon: ThinkingIcon },
 ];
 
-export function SetupNav({ current }: { current?: "project" | "repos" | "room" }) {
+export function SetupNav({ current }: { current?: "project" | "repos" | "room" | "thinking" }) {
   return (
     <nav className="setup-nav" aria-label="Setup">
       {TABS.map(({ href, key, label, Icon }) => (
