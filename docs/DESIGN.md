@@ -34,6 +34,6 @@
 
 ## Reference
 
-See `web/src/app/globals.css` and the sign-in, control room, project setup, Git repos setup, use-case, and factory-run views. Factory progress still reads as a line of stations. On the control room, one project is a line: each run is a train on that line, the lane shows that train’s station, motion, and hold reason from the run, and the selected train hangs from its station with the request, the evidence, and the pull request. A pull request graph uses the same circular stations and thick route bar for commits, checks, and review.
+See `web/src/app/globals.css` and the sign-in, control room, project setup, Git repos setup, use-case, and factory-run views. Factory progress still reads as a line of stations. The Control room, Project, and Git repos tabs each have a Line Map icon beside the label. On the control room, one project is a line: each run is a train on that line, the lane shows that train’s station, motion, and hold reason from the run, and the selected train hangs from its station with the request, the evidence, and the pull request. A pull request graph uses the same circular stations and thick route bar for commits, checks, and review.
 
 **Do not switch design system without updating this file.**
