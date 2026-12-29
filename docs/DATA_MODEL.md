@@ -311,7 +311,7 @@ type ThinkingProcess = {
 
 ## Control room
 
-Derived on `GET /runs`. Not stored. One project is a line. Each use case or unlinked pull request on that project's repos is a train.
+Derived on `GET /runs`. Not stored. Home, Inbox, and Jobs read this board. One project is a line. Each use case or unlinked pull request on that project's repos is a train.
 
 ```ts
 type HoldReason = 'check_failed' | 'review_open' | 'person_must_act'
@@ -384,7 +384,7 @@ A train is held when a check failed, a review is open, or a person must act. `wa
 
 ## Pull request graph
 
-Derived on `GET /pull-requests/:owner/:repo/:number`. Not stored. Nested collections are `GET .../commits`, `GET .../checks`, and `GET .../reviews`. The control room opens the GitHub pull request; merge stays on GitHub. Kiln never merges.
+Derived on `GET /pull-requests/:owner/:repo/:number`. Not stored. Nested collections are `GET .../commits`, `GET .../checks`, and `GET .../reviews`. The job drawer opens the GitHub pull request; merge stays on GitHub. Kiln never merges.
 
 ```ts
 type CheckVerdict = 'pass' | 'fail' | 'pending' | 'none'

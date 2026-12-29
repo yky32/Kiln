@@ -13,10 +13,10 @@ import { mockDrawer, mockHealth, mockProjects, mockRepoSetups, mockRuns } from "
 import { listProjects } from "./setup";
 import type { StoredSession } from "./session";
 
-export const JOB_STAGES = ["Queued", "Build", "CI", "Review", "Needs you", "Green", "Merge"] as const;
+export const JOB_STAGES = ["Queued", "Implementing", "Verifying", "PR · CI", "Needs you", "Green"] as const;
 export type JobStage = (typeof JOB_STAGES)[number];
 
-const STATIONS = ["Request", "Build", "CI", "Review", "Green", "Merge"] as const;
+const STATIONS = ["Request", "Implementing", "Verifying", "Review", "Green", "Pull request"] as const;
 
 export function trainsOf(room: RunsResponse | null): ControlTrain[] {
   return room?.lines.flatMap((line) => line.trains) ?? [];
@@ -24,16 +24,27 @@ export function trainsOf(room: RunsResponse | null): ControlTrain[] {
 
 export function jobStage(train: ControlTrain): JobStage {
   if (train.waitingOnYou || train.humanQuestion) return "Needs you";
-  if (train.status === "queued" || train.stage === "queued") return "Queued";
-  if (train.workItemStatus === "green" || train.station >= 5) return train.station >= 5 ? "Merge" : "Green";
-  if (train.workItemStatus === "merged") return "Merge";
-  if (train.station <= 1 || train.status === "building" || train.status === "starting" || train.status === "waiting_human") {
-    return train.station === 0 ? "Queued" : "Build";
-  }
-  if (train.station === 2 || train.workItemStatus === "ci") return "CI";
-  if (train.station === 3 || train.workItemStatus === "review") return "Review";
-  if (train.station === 4) return "Green";
-  return "Build";
+  if (train.status === "queued" || train.stage === "queued" || train.station === 0) return "Queued";
+  if (train.workItemStatus === "green" || train.workItemStatus === "merged" || train.station >= 4) return "Green";
+  if (train.prUrl || train.workItemStatus === "ci" || train.workItemStatus === "review" || train.station === 3) return "PR · CI";
+  if (train.station === 2 || train.status === "testing") return "Verifying";
+  return "Implementing";
+}
+
+export function jobStatusWord(train: ControlTrain): string {
+  if (train.humanQuestion) return "Question";
+  if (train.waitingOnYou) return "Needs you";
+  if (train.holdReasons.includes("check_failed")) return "Check failed";
+  if (train.held) return "Held";
+  if (train.motion === "moving") return "Working";
+  if (train.status === "queued") return "Waiting for a slot";
+  if (train.workItemStatus === "green") return "Ready for GitHub";
+  return train.stage.replace(/_/g, " ");
+}
+
+export function jobShortId(train: ControlTrain): string {
+  const raw = (train.runId ?? train.id).replace(/^mock-/, "");
+  return raw.length > 10 ? raw.slice(0, 10) : raw;
 }
 
 export function trainAsk(train: ControlTrain): { ask: string; nextAction: string } {

@@ -2,8 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { FactoryHealth, RunsResponse } from "@kiln/types";
-import { SetupNav } from "../../components/SetupNav";
-import { StationHeader } from "../../components/StationChrome";
+import { AppShell } from "../../components/AppShell";
 import { loadFactoryHealth, loadRoom } from "../../lib/factory";
 import { bootSetup } from "../../lib/setup";
 import type { StoredSession } from "../../lib/session";
@@ -20,6 +19,7 @@ export default function HealthPage() {
   const [mock, setMock] = useState(false);
   const [health, setHealth] = useState<FactoryHealth | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [focus, setFocus] = useState<FactoryHealth["checks"][number]["name"] | null>(null);
 
   useEffect(() => {
     document.title = "Health · Kiln";
@@ -43,7 +43,10 @@ export default function HealthPage() {
           room = null;
         }
         const next = await loadFactoryHealth(boot.session, boot.mock, room);
-        if (!cancelled) setHealth(next);
+        if (!cancelled) {
+          setHealth(next);
+          setFocus(next.checks[0]?.name ?? null);
+        }
       } catch (err) {
         if (!cancelled) setError(err instanceof Error ? err.message : String(err));
       }
@@ -56,60 +59,46 @@ export default function HealthPage() {
 
   if (!ready || !session) return null;
 
+  const selected = health?.checks.find((check) => check.name === focus) ?? health?.checks[0] ?? null;
+  const allOk = Boolean(health?.checks.every((check) => check.ok));
+
   return (
-    <div className="flex min-h-screen flex-col">
-      <StationHeader eyebrow={mock ? "Mock health" : "Health"} session={session} mock={mock} />
-      <main className="quiet-page">
-        <SetupNav current="health" mock={mock} />
-        <header className="quiet-setup-head">
-          <h1 className="quiet-lead-title">Spend and health</h1>
-          <p className="quiet-lead-meta">Cost for this factory, and whether kiln-core, the agent, and GitHub are reachable.</p>
-        </header>
-
-        {error ? <div className="panel mb-4 border-[var(--route-red)] p-4 text-sm text-[var(--route-red)]">{error}</div> : null}
-
-        {health ? (
-          <>
-            <section className="quiet-setup-list">
-              <div className="panel-label">Spend</div>
-              <p className="quiet-lead-title health-total">{health.spend.total}</p>
-              <p className="quiet-lead-meta">{health.spend.note}</p>
-              <ul className="quiet-project-list">
-                {health.spend.lines.map((line) => (
-                  <li key={line.name}>
-                    <div>
-                      <div className="font-semibold">{line.name}</div>
-                      <div className="quiet-lead-meta">
-                        {line.runs} run{line.runs === 1 ? "" : "s"}
-                      </div>
-                    </div>
-                    <span>{line.amount}</span>
-                  </li>
-                ))}
-              </ul>
-            </section>
-
-            <section className="quiet-setup-list health-checks">
-              <div className="panel-label">Health</div>
-              <ul className="quiet-project-list">
-                {health.checks.map((check) => (
-                  <li key={check.name}>
-                    <div>
-                      <div className="font-semibold">{CHECK_LABEL[check.name]}</div>
-                      <div className="quiet-lead-meta">{check.detail}</div>
-                    </div>
-                    <span className={check.ok ? "text-sm text-[var(--route-green)]" : "text-sm text-[var(--route-gold)]"}>
-                      {check.ok ? "Reachable" : "Unreachable"}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          </>
-        ) : (
-          <p className="quiet-lead-meta">Checking spend and health…</p>
-        )}
-      </main>
-    </div>
+    <AppShell
+      session={session}
+      mock={mock}
+      title="Health"
+      action={<span className={allOk ? "health-ok" : "text-sm text-[var(--route-gold)]"}>{allOk ? "Everything is working" : "Some checks need a look"}</span>}
+    >
+      {error ? <div className="panel mb-4 p-4 text-sm text-[var(--route-red)]">{error}</div> : null}
+      {health ? (
+        <div className="health-grid">
+          <section className="health-card">
+            <div className="panel-label">Checks</div>
+            <ul className="quiet-project-list">
+              {health.checks.map((check) => (
+                <li key={check.name}>
+                  <button type="button" className="w-full text-left" onClick={() => setFocus(check.name)}>
+                    <div className="font-semibold">{CHECK_LABEL[check.name]}</div>
+                    <div className="quiet-lead-meta">{check.detail}</div>
+                  </button>
+                  <span className={check.ok ? "text-sm text-[var(--route-green)]" : "text-sm text-[var(--route-gold)]"}>
+                    {check.ok ? "OK" : "Unreachable"}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+          <section className="health-card">
+            <div className="panel-label">{selected ? CHECK_LABEL[selected.name] : "Check"}</div>
+            <p className="quiet-evidence-value mt-2">{selected?.detail ?? "Pick a check."}</p>
+            <p className="quiet-lead-meta mt-3">
+              {mock ? "Mock mode. Connect kiln-core to read live health." : "Live checks from kiln-core, the agent, and GitHub."}
+            </p>
+          </section>
+        </div>
+      ) : (
+        <p className="quiet-lead-meta">Checking health…</p>
+      )}
+    </AppShell>
   );
 }

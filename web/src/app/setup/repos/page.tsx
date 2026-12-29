@@ -2,8 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import type { GitHubRepoOption, Project, RepoSetupState } from "@kiln/types";
-import { SetupNav } from "../../../components/SetupNav";
-import { StationHeader } from "../../../components/StationChrome";
+import { AppShell } from "../../../components/AppShell";
 import { loadRepoSetups } from "../../../lib/factory";
 import { mockProjects } from "../../../lib/mock";
 import { bootSetup, connectProjectRepo, listGitHubRepos, listProjects } from "../../../lib/setup";
@@ -52,7 +51,7 @@ export default function GitReposSetupPage() {
   );
 
   useEffect(() => {
-    document.title = "Git repos · Kiln";
+    document.title = "Repositories · Kiln";
   }, []);
 
   useEffect(() => {
@@ -128,14 +127,10 @@ export default function GitReposSetupPage() {
   const githubConnected = !mock && Boolean(session.githubLogin);
 
   return (
-    <div className="flex min-h-screen flex-col">
-      <StationHeader eyebrow="Git repos setup" session={session} mock={mock} />
-      <main className="quiet-page">
-        <SetupNav current="repos" mock={mock} />
+    <AppShell session={session} mock={mock} title="Repositories">
         <header className="quiet-setup-head">
-          <h1 className="quiet-lead-title">Git repos</h1>
           <p className="quiet-lead-meta">
-            Connect GitHub repos this signed-in person can reach. A project can hold one or more repos.
+            Connect GitHub repos this signed-in person can reach. A project can hold one or more repos. Recipe, policy, and setup sit on each registered repo.
           </p>
         </header>
 
@@ -245,7 +240,6 @@ export default function GitReposSetupPage() {
             </section>
           </>
         )}
-      </main>
-    </div>
+    </AppShell>
   );
 }

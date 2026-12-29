@@ -43,7 +43,7 @@ System architecture for Kiln. Sources of decision: ADR-001 through ADR-009 in `a
 - Displays role-based actions
 - Feature map view, Decision index
 - Real-time updates from Reporter (stage, cost, subagents, confidence)
-- Built with Next.js + Tailwind + Line Map
+- Built with Next.js + Tailwind + the Marshal Factory look
 
 ### Git Connector
 - Read-only GitHub adapter

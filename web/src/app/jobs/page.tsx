@@ -2,15 +2,16 @@
 
 import { useEffect, useState } from "react";
 import type { ControlTrain, PullRequestGraph, RunsResponse, TrainDrawer as TrainDrawerBody } from "@kiln/types";
+import { AppShell } from "../../components/AppShell";
 import { JobDrawer } from "../../components/JobDrawer";
 import { JobsBoard } from "../../components/JobsBoard";
-import { SetupNav } from "../../components/SetupNav";
-import { StationHeader } from "../../components/StationChrome";
+import { UseCaseForm } from "../../components/UseCaseForm";
 import { CORE_URL, readError } from "../../lib/core";
 import { loadDrawer, loadRoom, sendTrainAnswer, sendTrainSteer, trainsOf } from "../../lib/factory";
-import { answerMockQuestion, mockPullRequestGraph, mockRuns, steerMockTrain } from "../../lib/mock";
+import { answerMockQuestion, mockPullRequestGraph, mockRuns, queueMockUseCase, steerMockTrain } from "../../lib/mock";
 import { bootSetup } from "../../lib/setup";
 import type { StoredSession } from "../../lib/session";
+import type { Project } from "@kiln/types";
 
 function pullRequestPath(train: ControlTrain): string | null {
   if (train.prNumber == null) return null;
@@ -24,8 +25,10 @@ export default function JobsPage() {
   const [session, setSession] = useState<StoredSession | null>(null);
   const [mock, setMock] = useState(false);
   const [room, setRoom] = useState<RunsResponse | null>(null);
+  const [projects, setProjects] = useState<Project[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
+  const [composer, setComposer] = useState(false);
   const [drawer, setDrawer] = useState<TrainDrawerBody | null>(null);
   const [drawerLoading, setDrawerLoading] = useState(false);
   const [graph, setGraph] = useState<PullRequestGraph | null>(null);
@@ -46,7 +49,10 @@ export default function JobsPage() {
       }
       try {
         const loaded = await loadRoom(boot.session, boot.mock);
-        if (!cancelled) setRoom(loaded.room);
+        if (!cancelled) {
+          setRoom(loaded.room);
+          setProjects(loaded.projects);
+        }
       } catch (err) {
         if (!cancelled) setError(err instanceof Error ? err.message : String(err));
       }
@@ -133,17 +139,37 @@ export default function JobsPage() {
   if (!ready || !session) return null;
 
   return (
-    <div className="flex min-h-screen flex-col">
-      <StationHeader eyebrow={mock ? "Mock jobs" : "Jobs"} session={session} mock={mock} />
-      <main className="quiet-page">
-        <SetupNav current="jobs" mock={mock} />
-        <header className="quiet-setup-head">
-          <h1 className="quiet-lead-title">Jobs</h1>
-          <p className="quiet-lead-meta">Runs by stage. The Factory line stays the control room. Open a train for timeline, evidence, and history.</p>
-        </header>
-        {error ? <div className="panel mb-4 border-[var(--route-red)] p-4 text-sm text-[var(--route-red)]">{error}</div> : null}
-        <JobsBoard trains={trains} onOpen={setOpenId} />
-      </main>
+    <AppShell
+      session={session}
+      mock={mock}
+      title="Jobs"
+      rail
+      action={
+        <button type="button" className="btn-navy px-3 py-1.5 text-sm" onClick={() => setComposer((current) => !current)}>
+          + New job
+        </button>
+      }
+    >
+      {error ? <div className="panel mb-4 p-4 text-sm text-[var(--route-red)]">{error}</div> : null}
+      {composer ? (
+        <div className="mb-4">
+          <UseCaseForm
+            projects={projects}
+            mock={mock}
+            variant="composer"
+            onSubmit={async ({ request, acceptanceExamples, repo }) => {
+              if (mock) {
+                queueMockUseCase(session, request, acceptanceExamples, repo);
+                setRoom(mockRuns(session));
+                setComposer(false);
+                return;
+              }
+              window.location.href = "/";
+            }}
+          />
+        </div>
+      ) : null}
+      <JobsBoard trains={trains} openId={openId} onOpen={setOpenId} />
       {openTrain ? (
         <JobDrawer
           train={openTrain}
@@ -154,6 +180,6 @@ export default function JobsPage() {
           onSteer={(input) => steer(openTrain, input)}
         />
       ) : null}
-    </div>
+    </AppShell>
   );
 }

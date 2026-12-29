@@ -2,16 +2,18 @@
 
 import { FormEvent, useState } from "react";
 import type { ControlTrain } from "@kiln/types";
-import { questionReason, trainAsk } from "../lib/factory";
+import { jobShortId, questionReason, trainAsk } from "../lib/factory";
 
 export function NeedsYou({
   train,
   onAnswer,
   onOpenTrain,
+  compact = false,
 }: {
   train: ControlTrain;
   onAnswer?: (answer: string) => Promise<void>;
   onOpenTrain?: () => void;
+  compact?: boolean;
 }) {
   const { ask, nextAction } = trainAsk(train);
   const reason = questionReason(train);
@@ -43,55 +45,80 @@ export function NeedsYou({
   }
 
   return (
-    <div className="quiet-ask" aria-label="Needs you">
-      <div>
-        <div className="panel-label">Ask</div>
-        <p className="quiet-evidence-value">{ask}</p>
-        {reason ? <p className="quiet-note">{reason}</p> : null}
-      </div>
-      <div>
-        <div className="panel-label">Next action</div>
-        <p className="quiet-evidence-value">{nextAction}</p>
-      </div>
+    <div className={compact ? "quiet-ask" : "inbox-card"} aria-label="Needs you">
+      <div className="panel-label">{train.humanQuestion ? "Question" : "Needs you"}</div>
+      <p className="quiet-lead-meta">
+        {jobShortId(train)}
+        {` · ${train.repo}`}
+      </p>
+      <h2 className="job-drawer-title">{train.request}</h2>
+      <p className="quiet-evidence-value mt-2">{ask}</p>
+      {reason ? <p className="quiet-note">{reason}</p> : null}
 
       {train.humanQuestion && onAnswer ? (
         <form onSubmit={submit} className="quiet-answer">
           {train.humanQuestion.options.length > 0 ? (
             <div className="quiet-answer-options" role="radiogroup" aria-label="Question options">
               {train.humanQuestion.options.map((option) => (
-                <label key={option} className="quiet-answer-option">
-                  <input
-                    type="radio"
-                    name={`question-${train.id}`}
-                    checked={choice === option}
-                    onChange={() => setChoice(option)}
-                  />
+                <button
+                  key={option}
+                  type="button"
+                  className={`inbox-option${choice === option ? " is-on" : ""}`}
+                  onClick={() => setChoice(option)}
+                >
                   {option}
-                </label>
+                </button>
               ))}
             </div>
           ) : null}
           <label className="sr-only" htmlFor={`answer-${train.id}`}>
             Answer
           </label>
-          <input
+          <textarea
             id={`answer-${train.id}`}
-            className="quiet-field"
+            className="quiet-field mt-2"
+            rows={3}
             value={note}
             onChange={(event) => setNote(event.target.value)}
-            placeholder="Or answer in your own words"
+            placeholder="Add a note, or answer in your own words"
           />
           {error ? <p className="mt-2 text-sm text-[var(--route-red)]">{error}</p> : null}
-          {sent ? <p className="use-case-feedback">Answer sent. The train can move again.</p> : null}
-          <button type="submit" className="btn-navy quiet-open-pr mt-3" disabled={busy}>
-            {busy ? "Sending…" : "Send answer"}
-          </button>
+          {sent ? <p className="use-case-feedback">Answer sent. The job can move again.</p> : null}
+          <div className="inbox-actions">
+            {onOpenTrain ? (
+              <button type="button" className="btn-ghost px-3 py-2 text-sm" onClick={onOpenTrain}>
+                Open job
+              </button>
+            ) : train.prUrl ? (
+              <a href={train.prUrl} target="_blank" rel="noreferrer" className="btn-ghost px-3 py-2 text-sm">
+                Open pull request
+              </a>
+            ) : (
+              <span />
+            )}
+            <button type="submit" className="btn-navy px-3 py-2 text-sm" disabled={busy}>
+              {busy ? "Sending…" : "Send answer"}
+            </button>
+          </div>
         </form>
-      ) : nextAction === "Open train" && onOpenTrain ? (
-        <button type="button" className="btn-ghost quiet-open-pr mt-2" onClick={onOpenTrain}>
-          Open train
-        </button>
-      ) : null}
+      ) : (
+        <div className="inbox-actions">
+          <p className="quiet-lead-meta">{nextAction}</p>
+          <div className="quiet-lead-actions">
+            {onOpenTrain ? (
+              <button type="button" className="btn-ghost px-3 py-2 text-sm" onClick={onOpenTrain}>
+                Open job
+              </button>
+            ) : null}
+            {train.prUrl ? (
+              <a href={train.prUrl} target="_blank" rel="noreferrer" className="btn-navy px-3 py-2 text-sm">
+                Open pull request
+              </a>
+            ) : null}
+          </div>
+        </div>
+      )}
+      {train.prUrl ? <p className="quiet-merge-note mt-2">Open the pull request, then merge on GitHub.</p> : null}
     </div>
   );
 }
