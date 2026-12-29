@@ -310,18 +310,34 @@ body {
   position: relative;
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
-  min-height: 7.5rem;
 }
 
-.line-route::before {
-  content: "";
+.line-track {
   position: absolute;
-  left: 8%;
-  right: 8%;
-  top: 1.15rem;
-  height: 12px;
-  background: var(--route-blue);
+  left: calc(100% / 12);
+  right: calc(100% / 12);
+  top: 8px;
+  height: 8px;
+  background: #ddd6c8;
   border-radius: 999px;
+}
+
+.line-track-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--route-blue);
+}
+
+.line-track-fill.is-held {
+  background: var(--route-gold);
+}
+
+.line-track-fill.is-failed {
+  background: var(--route-red);
+}
+
+.line-track-fill.is-arrived {
+  background: var(--route-green);
 }
 
 .line-stop {
@@ -335,36 +351,47 @@ body {
 }
 
 .line-stop .station-dot {
-  width: 22px;
-  height: 22px;
+  width: 18px;
+  height: 18px;
   border-width: 3px;
+  border-color: #b7b1a6;
+  background: var(--panel);
 }
 
-.line-stop.is-current .station-dot.failed,
-.line-stop.is-held .station-dot {
-  width: 28px;
-  height: 28px;
-  margin-top: -3px;
+.line-stop .station-dot.done {
+  border-color: var(--route-blue);
+  background: var(--route-blue);
+}
+
+.line-stop .station-dot.is-moving {
+  border-color: var(--route-blue);
+  background: var(--panel);
+  box-shadow: 0 0 0 3px rgba(26, 109, 204, 0.18);
+}
+
+.line-stop .station-dot.is-held {
+  border-color: var(--route-gold);
+  background: var(--route-gold);
+}
+
+.line-stop .station-dot.is-failed {
   border-color: var(--route-red);
   background: var(--route-red);
 }
 
+.line-stop .station-dot.is-arrived {
+  border-color: var(--route-green);
+  background: var(--route-green);
+}
+
 .line-stop-name {
-  margin-top: 0.55rem;
+  margin-top: 0.5rem;
   font-size: 12px;
   font-weight: 600;
 }
 
-.line-stop.is-current .line-stop-name,
-.line-stop.is-held .line-stop-name {
-  color: var(--route-red);
-}
-
-.line-stop-note {
-  margin-top: 0.15rem;
-  min-height: 0.9rem;
-  font-size: 11px;
-  color: var(--ink-muted);
+.line-stop.is-current .line-stop-name {
+  color: var(--navy);
 }
 
 .line-stop-trains {
@@ -372,44 +399,58 @@ body {
   flex-direction: column;
   align-items: center;
   gap: 0.35rem;
-  margin-top: 0.45rem;
+  margin-top: 0.4rem;
   width: 100%;
 }
 
 .line-train-flag {
+  display: flex;
   max-width: 100%;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.1rem;
   border: var(--rule);
-  border-radius: 999px;
-  padding: 0.15rem 0.55rem;
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.03em;
-  text-transform: lowercase;
+  border-radius: 4px;
+  padding: 0.25rem 0.4rem;
   background: var(--panel);
   color: var(--navy);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+}
+
+.line-train-state {
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.line-train-wait {
+  font-size: 10px;
+  font-weight: 650;
+  color: var(--route-red);
 }
 
 .line-train-flag.is-waiting {
-  background: #f8d7da;
-  color: #8a1218;
+  border-color: var(--route-red);
+  background: #fff8f4;
 }
 
 .line-train-flag.is-held {
-  background: #f4e8b8;
-  color: #7a6410;
+  border-color: var(--route-gold);
+  background: #fffbeb;
+}
+
+.line-train-flag.is-failed {
+  border-color: var(--route-red);
+  background: #fff5f5;
 }
 
 .line-train-flag.is-moving {
-  background: #d6e6f8;
-  color: #0f4f9a;
+  border-color: var(--route-blue);
+  background: #f4f8fd;
 }
 
 .line-train-flag.is-arrived {
-  background: #d5eedd;
-  color: #146338;
+  border-color: var(--route-green);
+  background: #f3faf5;
 }
 
 .line-train-flag.is-selected {
@@ -508,8 +549,7 @@ body {
 }
 
 @media (max-width: 840px) {
-  .factory-line::before,
-  .line-route::before {
+  .factory-line::before {
     left: 10%;
     right: 10%;
   }
@@ -519,24 +559,17 @@ body {
     font-size: 10px;
   }
 
-  .line-route::before {
-    top: 1.05rem;
-    height: 10px;
-  }
-
-  .line-stop-note {
-    display: none;
+  .line-track {
+    top: 7px;
+    height: 6px;
   }
 
   .line-train-flag {
-    font-size: 9px;
-    padding: 0.1rem 0.35rem;
+    padding: 0.2rem 0.25rem;
   }
 
-  .line-stop.is-current .station-dot.failed,
-  .line-stop.is-held .station-dot {
-    width: 22px;
-    height: 22px;
-    margin-top: 0;
+  .line-train-state,
+  .line-train-wait {
+    font-size: 9px;
   }
 }

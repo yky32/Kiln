@@ -61,17 +61,34 @@ function defaultTrainId(trains: ControlTrain[]): string | null {
   return trains[0]?.id ?? null;
 }
 
-function stationNote(train: ControlTrain | undefined, index: number): string {
-  if (!train) return index === 5 ? "On GitHub" : "";
-  if (train.held) return `Held · ${holdText(train)}`;
+function trainStateText(train: ControlTrain): string {
+  if (train.held) {
+    const reason = holdText(train);
+    return reason ? `Held · ${reason}` : "Held";
+  }
   if (train.motion === "arrived") return "Arrived";
-  if (index === 0) return "Done";
-  return train.stage.replace(/_/g, " ");
+  const stage = train.stage.replace(/_/g, " ");
+  return stage ? `Moving · ${stage}` : "Moving";
+}
+
+function trainTone(train: ControlTrain): "moving" | "held" | "failed" | "arrived" {
+  if (train.holdReasons.includes("check_failed")) return "failed";
+  if (train.held) return "held";
+  if (train.motion === "arrived") return "arrived";
+  return "moving";
+}
+
+function stationTone(trainsHere: ControlTrain[]): "idle" | "moving" | "held" | "failed" | "arrived" {
+  if (trainsHere.some((train) => trainTone(train) === "failed")) return "failed";
+  if (trainsHere.some((train) => train.held)) return "held";
+  if (trainsHere.some((train) => train.motion === "moving")) return "moving";
+  if (trainsHere.some((train) => train.motion === "arrived")) return "arrived";
+  return "idle";
 }
 
 function trainFlagClass(train: ControlTrain, selected: boolean): string {
-  const motion = train.waitingOnYou ? "is-waiting" : train.held ? "is-held" : train.motion === "arrived" ? "is-arrived" : "is-moving";
-  return `line-train-flag ${motion}${selected ? " is-selected" : ""}`;
+  const tone = train.waitingOnYou ? "is-waiting" : `is-${trainTone(train)}`;
+  return `line-train-flag ${tone}${selected ? " is-selected" : ""}`;
 }
 
 function LineRoute({
@@ -84,28 +101,32 @@ function LineRoute({
   onSelect: (id: string) => void;
 }) {
   const selectedOnLine = selected && line.trains.some((train) => train.id === selected.id) ? selected : null;
-  const focusStation = selectedOnLine?.station ?? line.trains.find((train) => train.waitingOnYou)?.station ?? null;
+  const last = FACTORY_STATIONS.length - 1;
+  const progress = selectedOnLine ? selectedOnLine.station / last : 0;
+  const trackTone = selectedOnLine ? trainTone(selectedOnLine) : "idle";
 
   return (
     <div className="line-route" role="list" aria-label={`${line.name} line`}>
+      <div className="line-track" aria-hidden="true">
+        {selectedOnLine && progress > 0 ? (
+          <div className={`line-track-fill is-${trackTone}`} style={{ width: `${progress * 100}%` }} />
+        ) : null}
+      </div>
       {FACTORY_STATIONS.map((name, index) => {
         const trainsHere = line.trains.filter((train) => train.station === index);
-        const current = focusStation === index;
-        const heldHere = trainsHere.some((train) => train.held);
-        const failedHere = trainsHere.some((train) => train.holdReasons.includes("check_failed") || train.status === "failed");
-        const done = focusStation !== null && index < focusStation;
-        const noteTrain = trainsHere.find((train) => train.id === selectedOnLine?.id) ?? trainsHere[0];
+        const tone = stationTone(trainsHere);
+        const current = selectedOnLine?.station === index;
+        const passed = selectedOnLine != null && index < selectedOnLine.station && trainsHere.length === 0;
         return (
           <div
             key={name}
             role="listitem"
-            className={`line-stop${current ? " is-current" : ""}${heldHere ? " is-held" : ""}`}
+            className={`line-stop${current ? " is-current" : ""}${trainsHere.length ? " is-occupied" : ""}`}
           >
             <span
-              className={`station-dot${done ? " done" : ""}${current && !failedHere && !heldHere ? " current" : ""}${(current && (failedHere || heldHere)) || failedHere ? " failed" : ""}`}
+              className={`station-dot${passed ? " done" : ""}${tone !== "idle" ? ` is-${tone}` : ""}`}
             />
             <span className="line-stop-name">{name}</span>
-            <span className="line-stop-note">{stationNote(noteTrain, index)}</span>
             <div className="line-stop-trains">
               {trainsHere.map((train) => (
                 <button
@@ -115,7 +136,8 @@ function LineRoute({
                   onClick={() => onSelect(train.id)}
                   title={train.request}
                 >
-                  {train.waitingOnYou ? "waiting on you" : train.motion}
+                  <span className="line-train-state">{trainStateText(train)}</span>
+                  {train.waitingOnYou ? <span className="line-train-wait">Waiting on you</span> : null}
                 </button>
               ))}
             </div>
