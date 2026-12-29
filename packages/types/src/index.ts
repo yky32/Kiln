@@ -306,6 +306,9 @@ export type ControlTrain = {
   reviewerRan?: boolean;
   reviewVerdict?: "approved" | "changes_requested" | null;
   reviewSummary?: string | null;
+  loopCount?: number;
+  loopLimit?: number;
+  lastFixReason?: "ci" | "review" | null;
   updatedAt: string;
 };
 

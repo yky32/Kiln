@@ -25,6 +25,17 @@ function holdText(train: ControlTrain): string {
   return train.holdReasons.map((reason) => HOLD_LABEL[reason]).join(" · ");
 }
 
+function loopText(train: ControlTrain): string | null {
+  if (train.loopCount == null && train.loopLimit == null) return null;
+  const count = train.loopCount ?? 0;
+  const limit = train.loopLimit ?? 3;
+  if (train.stage === "loop_limit" || (train.held && count >= limit && train.workItemStatus === "building")) {
+    return `Loop ${count} of ${limit} · a person must act`;
+  }
+  if (count > 0) return `Loop ${count} of ${limit}`;
+  return null;
+}
+
 function reviewText(train: ControlTrain): string | null {
   if (train.reviewerRan) {
     const verdict = train.reviewVerdict === "changes_requested" ? "requested changes" : train.reviewVerdict === "approved" ? "approved" : "ran";
@@ -181,7 +192,7 @@ export function ControlRoom({
             <div>
               <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Control room</h1>
               <p className="mt-1.5 text-sm text-[var(--ink-muted)]">
-                Every visible run is a train. Held trains wait on a check, a review, or a person. After CI, an AI reviewer examines the change, and Review means that reviewer ran. Open the GitHub pull request from a waiting train. The room shows that pull request as a graph of commits, checks, and review. Merge stays on GitHub.
+                Every visible run is a train. Held trains wait on a check, a review, or a person. After CI, an AI reviewer examines the change, and Review means that reviewer ran. If CI fails or review asks for changes, the factory restarts the builder on the same branch until the loop limit. Open the GitHub pull request from a waiting train. The room shows that pull request as a graph of commits, checks, and review. Merge stays on GitHub.
               </p>
             </div>
             <div className="panel flex items-center gap-2 px-3 py-2 text-xs">
@@ -219,6 +230,7 @@ export function ControlRoom({
                       <div className="text-sm font-semibold">{train.request}</div>
                       <div className="text-xs text-[var(--ink-muted)]">
                         {holdText(train)} · {FACTORY_STATIONS[train.station] ?? "Build"} · {train.repo}
+                        {loopText(train) ? ` · ${loopText(train)}` : ""}
                         {reviewText(train) ? ` · ${reviewText(train)}` : ""}
                       </div>
                     </div>
@@ -297,10 +309,13 @@ export function ControlRoom({
                                   ? `Held · ${holdText(train)}`
                                   : train.motion === "arrived"
                                     ? "Arrived"
-                                    : `Moving · ${train.stage.replace(/_/g, " ")}`
+                                    : train.lastFixReason && train.prNumber != null
+                                      ? `Moving · retrying after ${train.lastFixReason === "ci" ? "CI" : "review"}`
+                                      : `Moving · ${train.stage.replace(/_/g, " ")}`
                               }
                             />
                           </div>
+                          {loopText(train) && <div className="mt-2 text-xs text-[var(--ink-muted)]">{loopText(train)}</div>}
                           {reviewText(train) && <div className="mt-2 text-xs text-[var(--ink-muted)]">{reviewText(train)}</div>}
                           {train.error && <div className="mt-2 text-xs text-[var(--route-red)]">{train.error}</div>}
                         </div>
