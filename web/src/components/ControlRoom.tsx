@@ -248,33 +248,27 @@ export function ControlRoom({
         mock={mock}
       />
       <main className="line-focus-page">
-        <SetupNav current="room" mock={mock} />
-        <header className="line-focus-top">
-          <div>
+        <SetupNav current="room" />
+        <header className="page-head line-focus-top">
+          <div className="page-head-copy">
             <div className="panel-label">Line · {lineLabel}</div>
-            <h1 className="mt-1 text-3xl font-semibold tracking-tight">Control room</h1>
+            <h1 className="page-title">Control room</h1>
           </div>
-          <div>
+          <div className="room-summary">
             <div className="line-focus-counts">
               <span>Trains <b>{trains.length}</b></span>
               <span className="text-[var(--route-blue)]">Moving <b>{moving.length}</b></span>
               <span className="text-[var(--route-gold)]">Held <b>{held.length}</b></span>
               <span className="text-[var(--route-red)]">Waiting on you <b>{waiting.length}</b></span>
             </div>
-            <div className="room-status mt-2 lg:justify-end">
-              {mock ? (
-                <span className="station-chip chip-gold">Mock</span>
-              ) : (
+            <div className="room-status">
+              {mock ? null : (
                 <span className={`station-chip ${room?.live ? "chip-green" : "chip-gold"}`}>{room ? "Live" : "Loading"}</span>
               )}
               <span className={`station-chip ${!mock && room?.live ? "chip-green" : "chip-gold"}`}>
                 {!mock && room?.live ? "GitHub" : "GitHub off"}
               </span>
               {waiting.length > 0 ? <span className="station-chip chip-red">Waiting on you</span> : null}
-              <span className="text-xs text-[var(--ink-muted)]">
-                {session.displayName}
-                {session.githubLogin ? ` · @${session.githubLogin}` : ""}
-              </span>
             </div>
           </div>
         </header>
@@ -289,12 +283,12 @@ export function ControlRoom({
           const selectedOnLine = selected && line.trains.some((train) => train.id === selected.id) ? selected : null;
           return (
             <section key={line.id} className="line-map mb-4">
-              <div className="mb-4 flex items-end justify-between gap-3 px-1">
+              <div className="line-map-head">
                 <div>
                   <div className="panel-label">Route</div>
-                  <h2 className="mt-1 text-xl font-semibold tracking-tight">{line.name} · Request to Merge</h2>
+                  <h2 className="line-map-title">{line.name} · Request to Merge</h2>
                 </div>
-                <div className="text-xs text-[var(--ink-muted)]">
+                <div className="line-map-count">
                   {line.trains.length} train{line.trains.length === 1 ? "" : "s"} on this line
                 </div>
               </div>

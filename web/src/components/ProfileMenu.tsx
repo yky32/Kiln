@@ -75,7 +75,7 @@ export function ProfileMenu({ session }: { session: StoredSession }) {
         <div className="profile-panel" id={menuId} role="menu" aria-label="Profile">
           <div className="profile-identity">
             <ProfileAvatar session={session} size="menu" />
-            <div className="min-w-0">
+            <div className="profile-copy min-w-0">
               <div className="truncate font-semibold">{session.displayName}</div>
               {session.githubLogin ? (
                 <div className="truncate text-xs text-[var(--ink-muted)]">@{session.githubLogin}</div>

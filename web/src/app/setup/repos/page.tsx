@@ -86,11 +86,11 @@ export default function GitReposSetupPage() {
     <div className="flex min-h-screen flex-col">
       <StationHeader eyebrow="Git repos setup" session={session} mock={mock} />
       <main className="line-focus-page">
-        <SetupNav current="repos" mock={mock} />
-        <header className="mb-4">
+        <SetupNav current="repos" />
+        <header className="page-head">
           <div className="panel-label">Setup · Git repos</div>
-          <h1 className="mt-1 text-3xl font-semibold tracking-tight">Git repos</h1>
-          <p className="mt-1 text-sm text-[var(--ink-muted)]">
+          <h1 className="page-title">Git repos</h1>
+          <p className="page-lead">
             Connect GitHub repos this signed-in person can reach. A project can hold one or more repos.
           </p>
         </header>
@@ -104,16 +104,15 @@ export default function GitReposSetupPage() {
         )}
 
         {mock ? (
-          <section className="panel p-5 sm:p-6">
+          <section className="panel setup-panel">
             <div className="panel-label">GitHub</div>
             <h2 className="mt-1 text-xl font-semibold tracking-tight">GitHub is not connected</h2>
             <div className="ticket-chips">
               <span className="station-chip chip-gold">GitHub off</span>
-              <span className="station-chip chip-gold">Mock</span>
             </div>
             <button
               type="button"
-              className="btn-navy mt-5 px-4 py-2.5 text-sm"
+              className="btn-navy mt-4 px-4 py-2.5 text-sm"
               onClick={() => {
                 document.getElementById("connect-core")?.scrollIntoView({ behavior: "smooth", block: "center" });
                 document.querySelector<HTMLButtonElement>("#connect-core button")?.click();
@@ -124,13 +123,13 @@ export default function GitReposSetupPage() {
           </section>
         ) : (
           <>
-            <section className="panel mb-4 p-5 sm:p-6">
-              <label className="block text-xs font-semibold uppercase tracking-widest text-[var(--ink-muted)]" htmlFor="project-select">
+            <section className="panel setup-panel mb-4">
+              <label className="field-label" htmlFor="project-select">
                 Project
               </label>
               <select
                 id="project-select"
-                className="field mt-2"
+                className="field"
                 value={selected?.id ?? ""}
                 onChange={(event) => setProjectId(event.target.value)}
                 disabled={projects.length === 0}
@@ -150,7 +149,7 @@ export default function GitReposSetupPage() {
               </p>
             </section>
 
-            <section className="panel p-5 sm:p-6">
+            <section className="panel setup-panel">
               <div className="panel-label">GitHub repos you can reach</div>
               {!githubConnected && repos.length === 0 ? (
                 <>

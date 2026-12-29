@@ -25,7 +25,6 @@ export function MockConnectNotice({
 
   return (
     <div id="connect-core" className={`mock-status mb-4${compact ? " is-compact" : ""}`}>
-      <span className="station-chip chip-gold">Mock</span>
       <span className="mock-status-dot" aria-hidden="true" />
       <span className="text-sm font-semibold">kiln-core offline</span>
       <button type="button" className="btn-navy px-3 py-1.5 text-xs" onClick={() => void connect()} disabled={busy}>
@@ -42,7 +41,7 @@ export function MockConnectNotice({
 
 export function MockDisabledNote({ children }: { children: string }) {
   return (
-    <p className="mb-4 text-sm text-[var(--ink-muted)]">
+    <p className="setup-note mb-4 text-sm text-[var(--ink-muted)]">
       {children}{" "}
       <a href="#connect-core" className="text-[var(--route-blue)]">
         Connect kiln-core

@@ -60,13 +60,7 @@ export function tabFromPath(pathname: string): SetupTab {
   return "room";
 }
 
-export function SetupNav({
-  current,
-  mock = false,
-}: {
-  current?: SetupTab;
-  mock?: boolean;
-}) {
+export function SetupNav({ current }: { current?: SetupTab }) {
   const pathname = usePathname();
   const active = current ?? tabFromPath(pathname);
 
@@ -83,7 +77,6 @@ export function SetupNav({
           <span>{label}</span>
         </Link>
       ))}
-      {mock ? <span className="station-chip chip-gold setup-nav-mock">Mock</span> : null}
     </nav>
   );
 }

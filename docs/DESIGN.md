@@ -27,7 +27,7 @@
 ## Usage
 
 - Headers are solid navy, with a four-color route strip underneath
-- A signed-in header shows a circular profile avatar at the top right; clicking it opens a menu with logout
+- A signed-in header shows a circular profile avatar at the top right; clicking it opens a menu with logout, set below the route strip
 - Panels and cards use the `.panel` class
 - Primary actions use navy buttons
 - Factory progress reads as a line of stations when the board already shows a run

@@ -76,11 +76,11 @@ export default function ProjectSetupPage() {
     <div className="flex min-h-screen flex-col">
       <StationHeader eyebrow="Project setup" session={session} mock={mock} />
       <main className="line-focus-page">
-        <SetupNav current="project" mock={mock} />
-        <header className="mb-4">
+        <SetupNav current="project" />
+        <header className="page-head">
           <div className="panel-label">Setup · Project</div>
-          <h1 className="mt-1 text-3xl font-semibold tracking-tight">Project</h1>
-          <p className="mt-1 text-sm text-[var(--ink-muted)]">
+          <h1 className="page-title">Project</h1>
+          <p className="page-lead">
             Name the project this factory will build. One project is one line on the control room.
           </p>
         </header>
@@ -92,26 +92,26 @@ export default function ProjectSetupPage() {
           <MockDisabledNote>Project setup works after core is connected.</MockDisabledNote>
         )}
 
-        <form onSubmit={submit} className="panel mb-4 p-5 sm:p-6">
+        <form onSubmit={submit} className="panel setup-panel mb-4">
           <div className="panel-label">New project</div>
-          <label className="mt-5 block text-xs font-semibold uppercase tracking-widest text-[var(--ink-muted)]" htmlFor="project-name">
+          <label className="field-label" htmlFor="project-name">
             Project name
           </label>
           <input
             id="project-name"
             value={name}
             onChange={(event) => setName(event.target.value)}
-            className="field mt-2"
+            className="field"
             placeholder="Registration"
             disabled={mock || busy}
           />
           {error && <p className="mt-3 text-sm text-[var(--route-red)]">{error}</p>}
-          <button type="submit" disabled={mock || busy} className="btn-navy mt-5 px-4 py-2.5 text-sm">
+          <button type="submit" disabled={mock || busy} className="btn-navy mt-4 px-4 py-2.5 text-sm">
             {busy ? "Creating…" : "Create project"}
           </button>
         </form>
 
-        <section className="panel p-5 sm:p-6">
+        <section className="panel setup-panel">
           <div className="panel-label">Projects</div>
           {projects.length === 0 ? (
             <p className="mt-3 text-sm text-[var(--ink-muted)]">No projects yet.</p>

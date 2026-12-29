@@ -98,16 +98,16 @@ export function UseCaseForm({
   }
 
   return (
-    <form onSubmit={submit} className={`panel use-case-form p-5 sm:p-6${queued ? " is-queued" : ""}`}>
+    <form onSubmit={submit} className={`panel use-case-form setup-panel${queued ? " is-queued" : ""}`}>
       <div className="panel-label">New use case</div>
       {projects.length > 0 && (
         <>
-          <label className="mt-5 block text-xs font-semibold uppercase tracking-widest text-[var(--ink-muted)]" htmlFor="use-case-project">
+          <label className="field-label" htmlFor="use-case-project">
             Project
           </label>
           <select
             id="use-case-project"
-            className="field mt-2"
+            className="field"
             value={selected?.id ?? ""}
             onChange={(event) => setProjectId(event.target.value)}
           >
@@ -119,12 +119,12 @@ export function UseCaseForm({
           </select>
           {(selected?.repos.length ?? 0) > 1 && (
             <>
-              <label className="mt-4 block text-xs font-semibold uppercase tracking-widest text-[var(--ink-muted)]" htmlFor="use-case-repo">
+              <label className="field-label" htmlFor="use-case-repo">
                 GitHub repo
               </label>
               <select
                 id="use-case-repo"
-                className="field mt-2"
+                className="field"
                 value={repo}
                 onChange={(event) => setRepo(event.target.value)}
               >
@@ -138,7 +138,7 @@ export function UseCaseForm({
           )}
         </>
       )}
-      <label className="mt-5 block text-xs font-semibold uppercase tracking-widest text-[var(--ink-muted)]" htmlFor="use-case-request">
+      <label className="field-label" htmlFor="use-case-request">
         Use case
       </label>
       <textarea
@@ -149,11 +149,11 @@ export function UseCaseForm({
           if (success) setSuccess(null);
         }}
         rows={3}
-        className="field mt-2"
+        className="field"
         placeholder="I want to build a user registration referencing an Uber-like app"
         required
       />
-      <label className="mt-4 block text-xs font-semibold uppercase tracking-widest text-[var(--ink-muted)]" htmlFor="use-case-examples">
+      <label className="field-label" htmlFor="use-case-examples">
         Acceptance examples
       </label>
       <textarea
@@ -161,7 +161,7 @@ export function UseCaseForm({
         value={examples}
         onChange={(event) => setExamples(event.target.value)}
         rows={3}
-        className="field mt-2"
+        className="field"
         placeholder="Optional. One example per line. The factory fills defaults if this is empty."
       />
       {!request.trim() && !success && (
@@ -173,7 +173,7 @@ export function UseCaseForm({
           {success}
         </p>
       )}
-      <button type="submit" disabled={!canSubmit} className="btn-navy mt-5 px-4 py-2.5 text-sm">
+      <button type="submit" disabled={!canSubmit} className="btn-navy mt-4 px-4 py-2.5 text-sm">
         {busy ? "Starting factory…" : mock ? "Queue use case" : "Start factory"}
       </button>
     </form>

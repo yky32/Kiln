@@ -83,7 +83,7 @@ export function SignIn({
 
           {local && (
             <form onSubmit={submit} className="mt-6">
-              <label className="block text-xs font-semibold uppercase tracking-widest text-[var(--ink-muted)]" htmlFor="display-name">
+              <label className="field-label" htmlFor="display-name">
                 Name
               </label>
               <input
@@ -91,7 +91,7 @@ export function SignIn({
                 value={displayName}
                 onChange={(event) => setDisplayName(event.target.value)}
                 autoComplete="name"
-                className="field mt-2"
+                className="field"
                 placeholder="Wayne"
               />
               <button type="submit" disabled={busy} className="btn-navy mt-6 w-full px-4 py-3 text-sm">

@@ -149,10 +149,10 @@ export default function ThinkingSetupPage() {
     <div className="flex min-h-screen flex-col">
       <StationHeader eyebrow="Thinking process" session={session} mock={mock} />
       <main className="line-focus-page">
-        <SetupNav current="thinking" mock={mock} />
-        <header className="mb-4">
+        <SetupNav current="thinking" />
+        <header className="page-head">
           <div className="panel-label">Setup · Thinking</div>
-          <h1 className="mt-1 text-3xl font-semibold tracking-tight">Thinking process</h1>
+          <h1 className="page-title">Thinking process</h1>
         </header>
 
         {mock && (
@@ -162,12 +162,12 @@ export default function ThinkingSetupPage() {
           <MockDisabledNote>Thinking works after core is connected.</MockDisabledNote>
         )}
 
-        <form onSubmit={submit} className="panel mb-4 p-5 sm:p-6">
+        <form onSubmit={submit} className="panel setup-panel thinking-form mb-4">
           <div className="panel-label">Project</div>
           {projects.length === 0 ? (
-            <p className="mt-3 text-sm text-[var(--ink-muted)]">Create a project first. One project is one line, and each line has its own thinking process.</p>
+            <p className="mt-2 text-sm text-[var(--ink-muted)]">Create a project first. One project is one line, and each line has its own thinking process.</p>
           ) : (
-            <label className="mt-3 block" htmlFor="thinking-project">
+            <label className="mt-2 block" htmlFor="thinking-project">
               <select
                 id="thinking-project"
                 aria-label="Project"
@@ -185,9 +185,9 @@ export default function ThinkingSetupPage() {
             </label>
           )}
 
-          <fieldset className="mt-5" disabled={mock || busy || !selected}>
-            <legend className="text-xs font-semibold uppercase tracking-widest text-[var(--ink-muted)]">Playbook</legend>
-            <div className="mt-2 flex flex-wrap gap-3">
+          <fieldset className="thinking-group" disabled={mock || busy || !selected}>
+            <legend className="field-label">Playbook</legend>
+            <div className="choice-row">
               {THINKING_PLAYBOOKS.map((playbook) => (
                 <label key={playbook} className="inline-flex items-center gap-2 text-sm">
                   <input
@@ -205,9 +205,9 @@ export default function ThinkingSetupPage() {
             </div>
           </fieldset>
 
-          <fieldset className="mt-5" disabled={mock || busy || !selected}>
-            <legend className="text-xs font-semibold uppercase tracking-widest text-[var(--ink-muted)]">Principle groups</legend>
-            <div className="mt-2 flex flex-wrap gap-3">
+          <fieldset className="thinking-group" disabled={mock || busy || !selected}>
+            <legend className="field-label">Principle groups</legend>
+            <div className="choice-row">
               {PRINCIPLE_GROUPS.map((group) => (
                 <label key={group} className="inline-flex items-center gap-2 text-sm">
                   <input
@@ -221,9 +221,9 @@ export default function ThinkingSetupPage() {
             </div>
           </fieldset>
 
-          <fieldset className="mt-5" disabled={mock || busy || !selected}>
-            <legend className="text-xs font-semibold uppercase tracking-widest text-[var(--ink-muted)]">Reasoning budget</legend>
-            <div className="mt-2 flex flex-wrap gap-3">
+          <fieldset className="thinking-group" disabled={mock || busy || !selected}>
+            <legend className="field-label">Reasoning budget</legend>
+            <div className="choice-row">
               {REASONING_BUDGETS.map((budget) => (
                 <label key={budget} className="inline-flex items-center gap-2 text-sm">
                   <input
@@ -241,10 +241,9 @@ export default function ThinkingSetupPage() {
             </div>
           </fieldset>
 
-          <label className="mt-5 flex items-start gap-2 text-sm">
+          <label className="thinking-check">
             <input
               type="checkbox"
-              className="mt-1"
               checked={process.neverBlockOnHuman}
               disabled={mock || busy || !selected}
               onChange={(event) => {
@@ -255,10 +254,9 @@ export default function ThinkingSetupPage() {
             <span>Decide reversible choices and keep going. A person is asked only when a decision cannot be undone, or when product direction is missing.</span>
           </label>
 
-          <label className="mt-3 flex items-start gap-2 text-sm">
+          <label className="thinking-check">
             <input
               type="checkbox"
-              className="mt-1"
               checked={process.proveItWorks}
               disabled={mock || busy || !selected}
               onChange={(event) => {
@@ -269,12 +267,12 @@ export default function ThinkingSetupPage() {
             <span>Prove the change on the real artifact before opening the pull request. A compile or a self-report is not proof.</span>
           </label>
 
-          <label className="mt-5 block text-xs font-semibold uppercase tracking-widest text-[var(--ink-muted)]" htmlFor="owner-notes">
+          <label className="field-label" htmlFor="owner-notes">
             Owner notes
           </label>
           <textarea
             id="owner-notes"
-            className="field mt-2 min-h-28"
+            className="field min-h-28"
             value={process.ownerNotes}
             onChange={(event) => {
               setSaved(false);
@@ -286,7 +284,7 @@ export default function ThinkingSetupPage() {
 
           {error && <p className="mt-3 text-sm text-[var(--route-red)]">{error}</p>}
           {saved && <p className="mt-3 text-sm text-[var(--route-green)]">Thinking process saved for this project.</p>}
-          <button type="submit" disabled={mock || busy || !selected} className="btn-navy mt-5 px-4 py-2.5 text-sm">
+          <button type="submit" disabled={mock || busy || !selected} className="btn-navy mt-4 px-4 py-2.5 text-sm">
             {busy ? "Saving…" : "Save thinking process"}
           </button>
         </form>

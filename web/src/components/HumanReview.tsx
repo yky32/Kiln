@@ -66,14 +66,14 @@ export function HumanReview({
       </div>
 
       <div>
-        <div className="mb-2 flex items-center justify-between gap-2">
+        <div className="packet-head">
           <div className="panel-label">CI</div>
           {status ? <span className={CI_CHIP[status]}>{ciLabel(status)}</span> : <span className="station-chip chip-gold">none</span>}
         </div>
       </div>
 
       <div>
-        <div className="mb-2 flex items-center justify-between gap-2">
+        <div className="packet-head">
           <div className="panel-label">AI reviewer</div>
           <span className={review.className}>{review.label}</span>
         </div>

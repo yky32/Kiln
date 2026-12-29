@@ -14,17 +14,19 @@ export function StationHeader({
 }) {
   return (
     <>
-      <header className="station-header flex items-center justify-between gap-4 px-4 py-3 sm:px-6">
-        <div className="flex min-w-0 items-baseline gap-2">
-          <span className="text-lg font-semibold tracking-tight">Kiln</span>
-          <span className="truncate text-xs text-white/70">{eyebrow}</span>
-          {mock ? <span className="station-chip chip-gold">Mock</span> : null}
+      <header className="station-header">
+        <div className="station-header-bar">
+          <div className="station-brand">
+            <span className="station-mark">Kiln</span>
+            <span className="station-eyebrow">{eyebrow}</span>
+            {mock ? <span className="station-chip chip-gold">Mock</span> : null}
+          </div>
+          {session ? (
+            <ProfileMenu session={session} />
+          ) : trailing ? (
+            <div className="station-trailing">{trailing}</div>
+          ) : null}
         </div>
-        {session ? (
-          <ProfileMenu session={session} />
-        ) : trailing ? (
-          <div className="shrink-0 text-xs text-white/80 sm:text-sm">{trailing}</div>
-        ) : null}
       </header>
       <div className="route-strip" aria-hidden="true">
         <span />

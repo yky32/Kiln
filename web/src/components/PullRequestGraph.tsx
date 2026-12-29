@@ -35,7 +35,7 @@ export function PullRequestGraph({
 }) {
   if (loading && !graph) {
     return (
-      <section className="panel p-5 sm:p-6">
+      <section className="panel setup-panel">
         <div className="panel-label">Pull request</div>
         <p className="mt-3 text-sm text-[var(--ink-muted)]">Loading…</p>
       </section>
@@ -44,7 +44,7 @@ export function PullRequestGraph({
 
   if (error && !graph) {
     return (
-      <section className="panel border-[var(--route-red)] p-5 sm:p-6">
+      <section className="panel setup-panel border-[var(--route-red)]">
         <div className="panel-label">Pull request</div>
         <p className="mt-3 text-sm text-[var(--route-red)]">Pull request graph unavailable: {error}</p>
       </section>
@@ -57,7 +57,7 @@ export function PullRequestGraph({
   const reviewState = pr.reviewState;
 
   return (
-    <section className={`panel p-5 sm:p-6 ${mock ? "mock-banner" : ""}`} aria-label="Pull request graph">
+    <section className={`panel setup-panel ${mock ? "mock-banner" : ""}`} aria-label="Pull request graph">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
