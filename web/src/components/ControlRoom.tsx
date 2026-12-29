@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { ControlTrain, HoldReason, PullRequestGraph as PullRequestGraphBody, RunsResponse } from "@kiln/types";
 import { FACTORY_STATIONS, FactoryLine, StationHeader } from "./StationChrome";
+import { HumanReview } from "./HumanReview";
 import { PullRequestGraph } from "./PullRequestGraph";
 import { UseCaseForm } from "./UseCaseForm";
 import { CORE_URL, readError } from "../lib/core";
@@ -192,7 +193,7 @@ export function ControlRoom({
             <div>
               <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Control room</h1>
               <p className="mt-1.5 text-sm text-[var(--ink-muted)]">
-                Every visible run is a train. Held trains wait on a check, a review, or a person. After CI, an AI reviewer examines the change, and Review means that reviewer ran. If CI fails or review asks for changes, the factory restarts the builder on the same branch until the loop limit. Open the GitHub pull request from a waiting train. The room shows that pull request as a graph of commits, checks, and review. Merge stays on GitHub.
+                Every visible run is a train. Held trains wait on a check, a review, or a person. A waiting train shows the request, the CI result, the AI reviewer verdict, and retry notes when they exist. Open the GitHub pull request from that train. Merge stays on GitHub. Kiln never merges.
               </p>
             </div>
             <div className="panel flex items-center gap-2 px-3 py-2 text-xs">
@@ -227,9 +228,12 @@ export function ControlRoom({
                   <li key={train.id} className="flex flex-col gap-3 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center">
                     <span className="station-chip chip-red">waiting on you</span>
                     <div className="min-w-0 flex-1">
-                      <div className="text-sm font-semibold">{train.request}</div>
+                      <button type="button" className="text-left text-sm font-semibold" onClick={() => setSelectedId(train.id)}>
+                        {train.request}
+                      </button>
                       <div className="text-xs text-[var(--ink-muted)]">
                         {holdText(train)} · {FACTORY_STATIONS[train.station] ?? "Build"} · {train.repo}
+                        {train.ciStatus ? ` · CI ${train.ciStatus}` : ""}
                         {loopText(train) ? ` · ${loopText(train)}` : ""}
                         {reviewText(train) ? ` · ${reviewText(train)}` : ""}
                       </div>
@@ -252,6 +256,18 @@ export function ControlRoom({
               </ul>
             )}
           </section>
+
+          {selected?.waitingOnYou && (
+            <HumanReview
+              train={selected}
+              ciStatus={graph?.pullRequest.checksState === "none" ? selected.ciStatus : (graph?.pullRequest.checksState ?? selected.ciStatus)}
+              ciSummary={
+                graph && graph.pullRequest.checksState !== "none"
+                  ? `GitHub checks ${graph.pullRequest.checksState}`
+                  : selected.ciSummary
+              }
+            />
+          )}
 
           {(selected?.prNumber != null || graphLoading || graphError) && (
             <PullRequestGraph

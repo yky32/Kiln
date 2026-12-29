@@ -31,6 +31,6 @@ The factory slice walkthrough is in [docs/FACTORY.md](../docs/FACTORY.md).
 - After sign-in, land on the live control room (or the mock room while the backend is missing)
 - Every visible run is a train on the Factory line
 - Held trains: check failed, review open, or a person must act
-- Runs waiting on the signed-in person are highlighted, with a link to the GitHub pull request
+- Runs waiting on the signed-in person are highlighted, with the original request, CI result, AI reviewer verdict, retry notes when they exist, and a link to the GitHub pull request
 - Submit a use case and start the factory
-- Human merge stays on GitHub
+- Human merge stays on GitHub. Kiln never merges.
