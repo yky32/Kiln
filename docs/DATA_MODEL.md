@@ -371,11 +371,11 @@ type RunsResponse = {
 }
 ```
 
-A train is held when a check failed, a review is open, or a person must act. `waiting_human` is a person-must-act hold. The selected train shows the playbook and the current thinking step. After CI, a factory train stays at CI until the AI reviewer records a verdict. Review then means that reviewer ran. If CI fails or review asks for changes, the factory restarts the builder on the same branch until the loop limit. After that limit the train is held for a person. `waitingOnYou` is true when that held train was requested by the signed-in person. A waiting train shows the original request and the evidence a person needs before merging: CI result, AI reviewer verdict, and retry or loop-limit notes when those exist. Merge stays on GitHub. Kiln never merges.
+A train is held when a check failed, a review is open, or a person must act. `waiting_human` is a person-must-act hold. After CI, a factory train stays at CI until the AI reviewer records a verdict. Review then means that reviewer ran. If CI fails or review asks for changes, the factory restarts the builder on the same branch until the loop limit. After that limit the train is held for a person. `waitingOnYou` is true when that held train was requested by the signed-in person. A waiting train shows the title, one status, the original request, CI result, AI reviewer verdict, and Open pull request. Merge stays on GitHub. Kiln never merges.
 
 ## Pull request graph
 
-Derived on `GET /pull-requests/:owner/:repo/:number`. Not stored. The control room shows this graph when a person opens a train's pull request. Nested collections are `GET .../commits`, `GET .../checks`, and `GET .../reviews`. Kiln never merges.
+Derived on `GET /pull-requests/:owner/:repo/:number`. Not stored. Nested collections are `GET .../commits`, `GET .../checks`, and `GET .../reviews`. The control room opens the GitHub pull request; merge stays on GitHub. Kiln never merges.
 
 ```ts
 type CheckVerdict = 'pass' | 'fail' | 'pending' | 'none'
