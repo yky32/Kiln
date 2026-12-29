@@ -5,6 +5,7 @@ import type { ControlLine, ControlTrain, HoldReason, Project, PullRequestGraph a
 import { FACTORY_STATIONS, StationHeader } from "./StationChrome";
 import { HumanReview } from "./HumanReview";
 import { PullRequestGraph } from "./PullRequestGraph";
+import { MockConnectNotice } from "./MockConnectNotice";
 import { SetupNav } from "./SetupNav";
 import { UseCaseForm } from "./UseCaseForm";
 import { CORE_URL, readError } from "../lib/core";
@@ -32,17 +33,6 @@ function loopText(train: ControlTrain): string | null {
   return null;
 }
 
-function reviewText(train: ControlTrain): string | null {
-  if (train.reviewerRan) {
-    const verdict = train.reviewVerdict === "changes_requested" ? "requested changes" : train.reviewVerdict === "approved" ? "approved" : "ran";
-    return train.reviewSummary ? `AI reviewer ${verdict}: ${train.reviewSummary}` : `AI reviewer ${verdict}`;
-  }
-  if (train.prNumber != null && !train.reviewerRan && train.station === 2 && train.stage !== "testing") {
-    return train.stage === "reviewing" ? "AI reviewer is examining the change" : "Waiting for the AI reviewer";
-  }
-  return null;
-}
-
 function trainsOf(room: RunsResponse | null): ControlTrain[] {
   return room?.lines.flatMap((line) => line.trains) ?? [];
 }
@@ -63,6 +53,7 @@ function defaultTrainId(trains: ControlTrain[]): string | null {
 }
 
 function trainStateText(train: ControlTrain): string {
+  if (train.status === "queued" || train.stage === "queued") return "Queued";
   if (train.held) {
     const reason = holdText(train);
     return reason ? `Held · ${reason}` : "Held";
@@ -87,18 +78,20 @@ function stationTone(trainsHere: ControlTrain[]): "idle" | "moving" | "held" | "
   return "idle";
 }
 
-function trainFlagClass(train: ControlTrain, selected: boolean): string {
+function trainFlagClass(train: ControlTrain, selected: boolean, joined: boolean): string {
   const tone = train.waitingOnYou ? "is-waiting" : `is-${trainTone(train)}`;
-  return `line-train-flag ${tone}${selected ? " is-selected" : ""}`;
+  return `line-train-flag ${tone}${selected ? " is-selected" : ""}${joined ? " is-joined" : ""}`;
 }
 
 function LineRoute({
   line,
   selected,
+  joinedTrainId,
   onSelect,
 }: {
   line: ControlLine;
   selected: ControlTrain | null;
+  joinedTrainId?: string | null;
   onSelect: (id: string) => void;
 }) {
   const selectedOnLine = selected && line.trains.some((train) => train.id === selected.id) ? selected : null;
@@ -133,7 +126,7 @@ function LineRoute({
                 <button
                   key={train.id}
                   type="button"
-                  className={trainFlagClass(train, selectedOnLine?.id === train.id)}
+                  className={trainFlagClass(train, selectedOnLine?.id === train.id, joinedTrainId === train.id)}
                   onClick={() => onSelect(train.id)}
                   title={train.request}
                 >
@@ -155,6 +148,7 @@ export function ControlRoom({
   error,
   mock = false,
   projects = [],
+  joinedTrainId = null,
   onSubmit,
   onSignOut,
 }: {
@@ -163,6 +157,7 @@ export function ControlRoom({
   error: string | null;
   mock?: boolean;
   projects?: Project[];
+  joinedTrainId?: string | null;
   onSubmit: (input: { request: string; acceptanceExamples: string[]; projectId?: string; repo?: string }) => Promise<void>;
   onSignOut: () => void;
 }) {
@@ -175,6 +170,19 @@ export function ControlRoom({
   const [graph, setGraph] = useState<PullRequestGraphBody | null>(null);
   const [graphError, setGraphError] = useState<string | null>(null);
   const [graphLoading, setGraphLoading] = useState(false);
+
+  useEffect(() => {
+    const apply = () => {
+      document.title = "Control room · Kiln";
+    };
+    apply();
+    const timer = window.setTimeout(apply, 0);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
+    if (joinedTrainId) setSelectedId(joinedTrainId);
+  }, [joinedTrainId]);
 
   const selected = useMemo(() => {
     const id = selectedId && trains.some((train) => train.id === selectedId) ? selectedId : defaultTrainId(trains);
@@ -231,11 +239,6 @@ export function ControlRoom({
     setSelectedId(train.id);
   }
 
-  const liveLabel = mock ? "Mock trains · not live factory data" : room ? "Live trains from kiln-core" : "Loading trains";
-  const githubLabel = mock ? "Mock data · kiln-core not connected" : room?.live ? "Connected to GitHub" : "GitHub not configured";
-  const subtitle = waiting.length
-    ? `One project is a line. ${waiting.length === 1 ? "A held train is waiting on you." : `${waiting.length} trains are waiting on you.`}`
-    : "One project is a line. Each run is a train. Merge stays on GitHub.";
   const selectedLine = selected ? lines.find((line) => line.trains.some((train) => train.id === selected.id)) : null;
   const lineLabel = lines.length > 1 ? (selectedLine?.name ?? `${lines.length} projects`) : (lines[0]?.name ?? "Factory");
 
@@ -244,14 +247,14 @@ export function ControlRoom({
       <StationHeader
         eyebrow={mock ? "Mock control room" : "Live control room"}
         trailing={`${session.displayName} · Control room`}
+        mock={mock}
       />
       <main className="line-focus-page">
-        <SetupNav current="room" />
+        <SetupNav current="room" mock={mock} />
         <header className="line-focus-top">
           <div>
             <div className="panel-label">Line · {lineLabel}</div>
             <h1 className="mt-1 text-3xl font-semibold tracking-tight">Control room</h1>
-            <p className="mt-1 text-sm text-[var(--ink-muted)]">{subtitle}</p>
           </div>
           <div>
             <div className="line-focus-counts">
@@ -260,12 +263,17 @@ export function ControlRoom({
               <span className="text-[var(--route-gold)]">Held <b>{held.length}</b></span>
               <span className="text-[var(--route-red)]">Waiting on you <b>{waiting.length}</b></span>
             </div>
-            <div className="mt-2 flex flex-wrap items-center justify-start gap-3 text-xs text-[var(--ink-muted)] lg:justify-end">
-              <span className="inline-flex items-center gap-2">
-                <span className={`h-2 w-2 rounded-full ${mock ? "bg-[var(--route-gold)]" : room?.live ? "bg-[var(--route-green)]" : "bg-[var(--route-gold)]"}`} />
-                {liveLabel} · {githubLabel}
+            <div className="room-status mt-2 lg:justify-end">
+              {mock ? (
+                <span className="station-chip chip-gold">Mock</span>
+              ) : (
+                <span className={`station-chip ${room?.live ? "chip-green" : "chip-gold"}`}>{room ? "Live" : "Loading"}</span>
+              )}
+              <span className={`station-chip ${!mock && room?.live ? "chip-green" : "chip-gold"}`}>
+                {!mock && room?.live ? "GitHub" : "GitHub off"}
               </span>
-              <span>
+              {waiting.length > 0 ? <span className="station-chip chip-red">Waiting on you</span> : null}
+              <span className="text-xs text-[var(--ink-muted)]">
                 {session.displayName}
                 {session.githubLogin ? ` · @${session.githubLogin}` : ""}
                 {" · "}
@@ -277,14 +285,7 @@ export function ControlRoom({
           </div>
         </header>
 
-        {mock && (
-          <div className="panel mock-banner mb-4 p-4 text-sm">
-            <div className="font-semibold">Mock control room</div>
-            <p className="mt-1 text-[var(--ink-muted)]">
-              kiln-core is unavailable, so this room shows mock trains and a sample pull request graph. Do not treat them as live factory data. When a public core URL is configured and reachable, Kiln uses the live control room and live GitHub data.
-            </p>
-          </div>
-        )}
+        {mock && <MockConnectNotice compact />}
 
         {error && (
           <div className="panel mb-4 border-[var(--route-red)] p-4 text-sm text-[var(--route-red)]">Control room unavailable: {error}</div>
@@ -306,14 +307,14 @@ export function ControlRoom({
 
               {line.trains.length === 0 ? (
                 <>
-                  <LineRoute line={line} selected={null} onSelect={setSelectedId} />
+                  <LineRoute line={line} selected={null} joinedTrainId={joinedTrainId} onSelect={setSelectedId} />
                   <p className="mt-4 text-center text-sm text-[var(--ink-muted)]">
                     No trains yet. Submit a use case to start the first run.
                   </p>
                 </>
               ) : (
                 <>
-                  <LineRoute line={line} selected={selectedOnLine} onSelect={setSelectedId} />
+                  <LineRoute line={line} selected={selectedOnLine} joinedTrainId={joinedTrainId} onSelect={setSelectedId} />
                   {selectedOnLine && (
                     <>
                       <div className="line-hang" aria-hidden="true">
@@ -322,21 +323,45 @@ export function ControlRoom({
                         ))}
                       </div>
                       <article
-                        className={`line-ticket${selectedOnLine.waitingOnYou ? "" : selectedOnLine.held ? " is-held" : " is-plain"}`}
+                        className={`line-ticket${selectedOnLine.waitingOnYou ? "" : selectedOnLine.held ? " is-held" : " is-plain"}${joinedTrainId === selectedOnLine.id ? " is-joined" : ""}`}
                       >
                         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                           <div className="min-w-0">
                             <div className="panel-label">
-                              Selected train · {selectedOnLine.held ? "held" : selectedOnLine.motion} at {FACTORY_STATIONS[selectedOnLine.station] ?? "Build"}
+                              Selected train · {selectedOnLine.status === "queued" || selectedOnLine.stage === "queued" ? "queued" : selectedOnLine.held ? "held" : selectedOnLine.motion} at {FACTORY_STATIONS[selectedOnLine.station] ?? "Build"}
                             </div>
                             <h3 className="mt-1 text-xl font-semibold tracking-tight">{selectedOnLine.request}</h3>
                             <p className="mt-1 text-sm text-[var(--ink-muted)]">
                               {selectedOnLine.requestedBy}
                               {selectedOnLine.mine ? " · yours" : ""}
                               {` · ${selectedOnLine.repo}`}
-                              {selectedOnLine.held ? ` · ${holdText(selectedOnLine)}` : ""}
-                              {loopText(selectedOnLine) ? ` · ${loopText(selectedOnLine)}` : ""}
                             </p>
+                            <div className="ticket-chips">
+                              {selectedOnLine.status === "queued" || selectedOnLine.stage === "queued" ? (
+                                <span className="station-chip chip-green">Queued</span>
+                              ) : null}
+                              {selectedOnLine.waitingOnYou ? <span className="station-chip chip-red">Waiting on you</span> : null}
+                              {selectedOnLine.holdReasons.map((reason) => (
+                                <span
+                                  key={reason}
+                                  className={`station-chip ${reason === "check_failed" ? "chip-red" : "chip-gold"}`}
+                                >
+                                  {HOLD_LABEL[reason]}
+                                </span>
+                              ))}
+                              {loopText(selectedOnLine) ? <span className="station-chip chip-gold">{loopText(selectedOnLine)}</span> : null}
+                              {selectedOnLine.thinkingPlaybook ? (
+                                <span className="station-chip chip-blue">{selectedOnLine.thinkingPlaybook}</span>
+                              ) : null}
+                              {selectedOnLine.thinkingStep ? (
+                                <span className="station-chip chip-navy">{selectedOnLine.thinkingStep.replace(/_/g, " ")}</span>
+                              ) : null}
+                              {selectedOnLine.ciStatus ? (
+                                <span className={`station-chip ${selectedOnLine.ciStatus === "pass" ? "chip-green" : selectedOnLine.ciStatus === "fail" ? "chip-red" : "chip-gold"}`}>
+                                  CI {selectedOnLine.ciStatus}
+                                </span>
+                              ) : null}
+                            </div>
                           </div>
                           {selectedOnLine.prUrl ? (
                             <a
@@ -349,40 +374,18 @@ export function ControlRoom({
                               Open pull request
                             </a>
                           ) : (
-                            <span className="shrink-0 text-xs text-[var(--ink-muted)]">Pull request pending</span>
+                            <span className="station-chip chip-gold shrink-0">PR pending</span>
                           )}
                         </div>
-
-                        {(selectedOnLine.thinkingPlaybook || selectedOnLine.thinkingStep) && (
-                          <p className="mt-3 text-sm">
-                            Thinking
-                            {selectedOnLine.thinkingPlaybook ? ` · ${selectedOnLine.thinkingPlaybook}` : ""}
-                            {selectedOnLine.thinkingStep ? ` · ${selectedOnLine.thinkingStep}` : ""}
-                            {selectedOnLine.thinkingNote ? ` · ${selectedOnLine.thinkingNote}` : ""}
-                          </p>
-                        )}
 
                         {selectedOnLine.waitingOnYou ? (
                           <HumanReview
                             train={selectedOnLine}
                             ciStatus={graph?.pullRequest.checksState === "none" ? selectedOnLine.ciStatus : (graph?.pullRequest.checksState ?? selectedOnLine.ciStatus)}
-                            ciSummary={
-                              graph && graph.pullRequest.checksState !== "none"
-                                ? `GitHub checks ${graph.pullRequest.checksState}`
-                                : selectedOnLine.ciSummary
-                            }
                           />
-                        ) : (
-                          <div className="mt-3 space-y-2 text-sm">
-                            {reviewText(selectedOnLine) && <p className="text-[var(--ink-muted)]">{reviewText(selectedOnLine)}</p>}
-                            {selectedOnLine.error && <p className="text-[var(--route-red)]">{selectedOnLine.error}</p>}
-                            {selectedOnLine.ciSummary && <p>CI · {selectedOnLine.ciSummary}</p>}
-                          </div>
-                        )}
-
-                        <p className="mt-3 text-sm text-[var(--ink-muted)]">
-                          Review the request and the evidence, then merge on GitHub. Kiln never merges.
-                        </p>
+                        ) : selectedOnLine.error ? (
+                          <p className="mt-3 text-sm text-[var(--route-red)]">{selectedOnLine.error}</p>
+                        ) : null}
                       </article>
                     </>
                   )}
@@ -399,18 +402,16 @@ export function ControlRoom({
               error={graphError}
               loading={graphLoading}
               mock={mock}
-              reviewerNote={selected ? reviewText(selected) : null}
             />
           </div>
         ) : null}
 
         <div className="line-focus-below">
           <div className="min-w-0 flex-1">
-            <UseCaseForm projects={projects} onSubmit={onSubmit} />
+            <UseCaseForm projects={projects} mock={mock} onSubmit={onSubmit} />
           </div>
         </div>
 
-        <p className="mt-3 pb-2 text-xs text-[var(--ink-muted)]">Green is computed. Only a human merges, and merge stays on GitHub.</p>
       </main>
     </div>
   );
