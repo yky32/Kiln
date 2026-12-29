@@ -33,8 +33,16 @@ The factory slice walkthrough is in [docs/FACTORY.md](../docs/FACTORY.md).
 - Project setup: a signed-in person can create a project and name it
 - Git repos setup: that project can connect GitHub repos the signed-in person can reach
 - Quiet line: the train waiting on the signed-in person comes first, then a quieter Factory line with one label per train, then one field to queue the next use case
+- The waiting item shows the ask and the next action
+- Jobs lists runs by stage. The Factory line stays the control room
+- Opening a train shows timeline, evidence, and history
+- The home composer keeps one field, with project and repo choice when needed
+- A mid-run question holds the train until a person answers. The agent asks only when a decision cannot be undone or the request is unclear
+- A running train can take a short steer or an interrupt
+- Git repos shows recipe or setup state for a connected repo
+- Health shows spend and whether kiln-core, the agent, and GitHub are reachable
 - Every visible run is a train on its project's line. Until a person creates another project, the seeded Factory project keeps the current single-factory path
 - Held trains: check failed, review open, or a person must act
-- Runs waiting on the signed-in person show the title, one status, the request, CI, AI reviewer, and Open pull request
+- Runs waiting on the signed-in person show the title, one status, the ask, the next action, the request, CI, AI reviewer, and Open pull request
 - Submit a use case and start the factory
 - Human merge stays on GitHub. Kiln never merges.

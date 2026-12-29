@@ -80,7 +80,9 @@ kiln-agent:
 
 The agent follows the project's thinking process: restate the request, match a playbook, apply the enabled principle groups, decide reversible choices, prove the change, open a pull request, and stop when a person must decide. The factory owner sets that process on Thinking.
 
-The control room leads with the train waiting on the signed-in person: title, one status, request, CI, AI reviewer, and Open pull request. Below that, each project is a quieter Factory line. Each run is a train on that line, placed at its station, with one label. When the pull request opens, the run links it. After reconcile, the pull request also appears as a work item. After CI passes, an AI reviewer examines the change. If CI fails or review asks for changes, core restarts the builder on the same branch with the failure notes, until the loop limit of 3. After that limit the train is held for a person.
+The control room leads with the train waiting on the signed-in person: title, one status, the ask, the next action, request, CI, AI reviewer, and Open pull request. Below that, each project is a quieter Factory line. Each run is a train on that line, placed at its station, with one label. Opening a train shows timeline, evidence, and history. When the pull request opens, the run links it. After reconcile, the pull request also appears as a work item. After CI passes, an AI reviewer examines the change. If CI fails or review asks for changes, core restarts the builder on the same branch with the failure notes, until the loop limit of 3. After that limit the train is held for a person.
+
+The agent asks a person only when a decision cannot be undone, or when the request is unclear. That train holds until the person answers. On a running train, the person can send a short steer or interrupt. Jobs lists the same runs by stage. Git repos shows recipe or setup state for a connected repo. Health shows spend and whether kiln-core, the agent, and GitHub are reachable.
 
 Open pull request opens the GitHub pull request. Merge stays on GitHub. Kiln never merges.
 
@@ -111,4 +113,4 @@ The older path still works: write a GitHub issue with acceptance examples, then 
 
 ## Still missing after this slice
 
-- Kanban columns, if Line Map project lines are not accepted as the swimlane
+- Live kiln-core routes for mid-run answers, steers, recorded cost, and a stored repo recipe. The web shows those pieces from the current board, and from mock data while core is offline.

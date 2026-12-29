@@ -5,7 +5,7 @@ import type { Project, RunsResponse, SignInOptions, UseCase } from "@kiln/types"
 import { ControlRoom } from "./ControlRoom";
 import { SignIn } from "./SignIn";
 import { CORE_URL, probeCore, readError } from "../lib/core";
-import { createMockSession, isMockSession, mockRuns, queueMockUseCase, withQueuedMockTrain } from "../lib/mock";
+import { createMockSession, isMockSession, mockProjects, mockRuns, queueMockUseCase } from "../lib/mock";
 import { listProjects } from "../lib/setup";
 import { clearSession, readSession, writeSession, type StoredSession } from "../lib/session";
 
@@ -131,11 +131,8 @@ export function HomeClient() {
   useEffect(() => {
     if (!session) return;
     if (mock || isMockSession(session)) {
-      setRoom((current) => {
-        const extras =
-          current?.lines.flatMap((line) => line.trains).filter((train) => train.id.startsWith("mock-queued-")) ?? [];
-        return extras.reduceRight((next, train) => withQueuedMockTrain(next, train), mockRuns(session));
-      });
+      setRoom(mockRuns(session));
+      setProjects(mockProjects());
       setError(null);
       return;
     }
@@ -220,10 +217,11 @@ export function HomeClient() {
       mock={mock || isMockSession(session)}
       projects={projects}
       joinedTrainId={joinedTrainId}
+      onRoomChange={setRoom}
       onSubmit={async ({ request, acceptanceExamples, projectId, repo }) => {
         if (mock || isMockSession(session)) {
-          const queued = queueMockUseCase(session, request, acceptanceExamples);
-          setRoom((current) => withQueuedMockTrain(current ?? mockRuns(session), queued));
+          const queued = queueMockUseCase(session, request, acceptanceExamples, repo);
+          setRoom(mockRuns(session));
           setJoinedTrainId(queued.id);
           return;
         }

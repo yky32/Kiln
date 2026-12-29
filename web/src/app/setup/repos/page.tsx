@@ -1,11 +1,39 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import type { GitHubRepoOption, Project } from "@kiln/types";
+import type { GitHubRepoOption, Project, RepoSetupState } from "@kiln/types";
 import { SetupNav } from "../../../components/SetupNav";
 import { StationHeader } from "../../../components/StationChrome";
+import { loadRepoSetups } from "../../../lib/factory";
+import { mockProjects } from "../../../lib/mock";
 import { bootSetup, connectProjectRepo, listGitHubRepos, listProjects } from "../../../lib/setup";
 import type { StoredSession } from "../../../lib/session";
+
+function recipeWord(recipe: RepoSetupState["recipe"]): string {
+  if (recipe === "ready") return "Recipe ready";
+  if (recipe === "missing") return "Recipe missing";
+  return "Setup unknown";
+}
+
+function RepoSetupList({ setups }: { setups: RepoSetupState[] }) {
+  if (setups.length === 0) return null;
+  return (
+    <ul className="quiet-project-list repo-setup-list">
+      {setups.map((item) => (
+        <li key={item.repo}>
+          <div>
+            <div className="font-semibold">{item.repo}</div>
+            <div className="quiet-lead-meta">{item.setup}</div>
+            <div className="quiet-lead-meta">{item.policy}</div>
+          </div>
+          <span className={item.recipe === "ready" ? "text-sm text-[var(--route-green)]" : "text-sm text-[var(--route-gold)]"}>
+            {recipeWord(item.recipe)}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 export default function GitReposSetupPage() {
   const [ready, setReady] = useState(false);
@@ -16,6 +44,7 @@ export default function GitReposSetupPage() {
   const [repos, setRepos] = useState<GitHubRepoOption[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [busyRepo, setBusyRepo] = useState<string | null>(null);
+  const [setups, setSetups] = useState<RepoSetupState[]>([]);
 
   const selected = useMemo(
     () => projects.find((project) => project.id === projectId) ?? projects[0] ?? null,
@@ -37,6 +66,9 @@ export default function GitReposSetupPage() {
         return;
       }
       if (boot.mock) {
+        const nextProjects = mockProjects();
+        setProjects(nextProjects);
+        setProjectId(nextProjects[0]?.id ?? "");
         setReady(true);
         return;
       }
@@ -75,6 +107,20 @@ export default function GitReposSetupPage() {
     }
   }
 
+  useEffect(() => {
+    if (!session || !selected) {
+      setSetups([]);
+      return;
+    }
+    let cancelled = false;
+    void loadRepoSetups(session, mock, selected.repos).then((next) => {
+      if (!cancelled) setSetups(next);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [session, selected, mock]);
+
   if (!ready || !session) return null;
 
   const connected = new Set(selected?.repos ?? []);
@@ -97,13 +143,36 @@ export default function GitReposSetupPage() {
           <div className="panel mb-4 border-[var(--route-red)] p-4 text-sm text-[var(--route-red)]">{error}</div>
         )}
 
-        {mock || (!githubConnected && repos.length === 0) ? (
+        {mock ? (
+          <>
+            <section className="quiet-setup-form">
+              <label className="panel-label" htmlFor="project-select">
+                Project
+              </label>
+              <select
+                id="project-select"
+                className="quiet-field"
+                value={selected?.id ?? ""}
+                onChange={(event) => setProjectId(event.target.value)}
+              >
+                {projects.map((project) => (
+                  <option key={project.id} value={project.id}>
+                    {project.name}
+                  </option>
+                ))}
+              </select>
+            </section>
+            <section className="quiet-setup-list">
+              <h2 className="quiet-factory-name">Connected repos</h2>
+              <p className="quiet-lead-meta">Mock setup state for each connected repo. Connect kiln-core for live GitHub repos.</p>
+              <RepoSetupList setups={setups} />
+            </section>
+          </>
+        ) : !githubConnected && repos.length === 0 ? (
           <section className="quiet-setup-list">
             <h2 className="quiet-factory-name">GitHub is not connected</h2>
             <p className="quiet-lead-meta">
-              {mock
-                ? "Connect kiln-core, then sign in with GitHub so Kiln can list the repos this person can reach."
-                : "Sign in with GitHub so Kiln can list the repos this person can reach, then connect them to a project."}
+              Sign in with GitHub so Kiln can list the repos this person can reach, then connect them to a project.
             </p>
           </section>
         ) : (
@@ -132,6 +201,7 @@ export default function GitReposSetupPage() {
                     : "No GitHub repos connected to this project yet."
                   : "Create a project first."}
               </p>
+              {selected?.repos.length ? <RepoSetupList setups={setups} /> : null}
             </section>
 
             <section className="quiet-setup-list">
