@@ -1,17 +1,55 @@
-export function SetupNav({ current }: { current?: "project" | "repos" | "room" }) {
-  const item = (href: string, key: "project" | "repos" | "room", label: string) => (
-    <a
-      href={href}
-      className={current === key ? "font-semibold text-[var(--navy)]" : "text-[var(--ink-muted)] hover:text-[var(--route-blue)]"}
-    >
-      {label}
-    </a>
-  );
+function ControlRoomIcon() {
   return (
-    <nav className="mb-4 flex flex-wrap gap-4 text-sm" aria-label="Setup">
-      {item("/", "room", "Control room")}
-      {item("/setup/project", "project", "Project")}
-      {item("/setup/repos", "repos", "Git repos")}
+    <svg className="setup-nav-icon" viewBox="0 0 20 20" aria-hidden="true">
+      <path d="M3 13.5h14" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
+      <circle cx="4.5" cy="13.5" r="2.1" fill="#fff" stroke="currentColor" strokeWidth="1.6" />
+      <circle cx="10" cy="13.5" r="2.1" fill="currentColor" stroke="currentColor" strokeWidth="1.6" />
+      <circle cx="15.5" cy="13.5" r="2.1" fill="#fff" stroke="currentColor" strokeWidth="1.6" />
+    </svg>
+  );
+}
+
+function ProjectIcon() {
+  return (
+    <svg className="setup-nav-icon" viewBox="0 0 20 20" aria-hidden="true">
+      <rect x="3.2" y="4.2" width="13.6" height="11.6" rx="1.4" fill="#fff" stroke="currentColor" strokeWidth="1.6" />
+      <path d="M3.2 8h13.6" fill="none" stroke="currentColor" strokeWidth="1.6" />
+      <circle cx="10" cy="12.2" r="2" fill="#fff" stroke="currentColor" strokeWidth="1.6" />
+    </svg>
+  );
+}
+
+function GitReposIcon() {
+  return (
+    <svg className="setup-nav-icon" viewBox="0 0 20 20" aria-hidden="true">
+      <circle cx="6" cy="5.2" r="2" fill="#fff" stroke="currentColor" strokeWidth="1.6" />
+      <circle cx="6" cy="14.8" r="2" fill="#fff" stroke="currentColor" strokeWidth="1.6" />
+      <circle cx="14.2" cy="10" r="2" fill="#fff" stroke="currentColor" strokeWidth="1.6" />
+      <path d="M6 7.2v5.6M7.8 5.8c3.2 0 4.4 1.6 4.6 2.6M7.8 14.2c3.2 0 4.4-1.6 4.6-2.6" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+const TABS = [
+  { href: "/", key: "room" as const, label: "Control room", Icon: ControlRoomIcon },
+  { href: "/setup/project", key: "project" as const, label: "Project", Icon: ProjectIcon },
+  { href: "/setup/repos", key: "repos" as const, label: "Git repos", Icon: GitReposIcon },
+];
+
+export function SetupNav({ current }: { current?: "project" | "repos" | "room" }) {
+  return (
+    <nav className="setup-nav" aria-label="Setup">
+      {TABS.map(({ href, key, label, Icon }) => (
+        <a
+          key={key}
+          href={href}
+          className={`setup-nav-tab${current === key ? " is-current" : ""}`}
+          aria-current={current === key ? "page" : undefined}
+        >
+          <Icon />
+          <span>{label}</span>
+        </a>
+      ))}
     </nav>
   );
 }
