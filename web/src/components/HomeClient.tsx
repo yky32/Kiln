@@ -220,13 +220,6 @@ export function HomeClient() {
       mock={mock || isMockSession(session)}
       projects={projects}
       joinedTrainId={joinedTrainId}
-      onSignOut={() => {
-        clearSession();
-        setSession(null);
-        setRoom(null);
-        setProjects([]);
-        setJoinedTrainId(null);
-      }}
       onSubmit={async ({ request, acceptanceExamples, projectId, repo }) => {
         if (mock || isMockSession(session)) {
           const queued = queueMockUseCase(session, request, acceptanceExamples);

@@ -84,7 +84,7 @@ export default function GitReposSetupPage() {
 
   return (
     <div className="flex min-h-screen flex-col">
-      <StationHeader eyebrow="Git repos setup" trailing={`${session.displayName} · Git repos`} mock={mock} />
+      <StationHeader eyebrow="Git repos setup" session={session} mock={mock} />
       <main className="line-focus-page">
         <SetupNav current="repos" mock={mock} />
         <header className="mb-4">

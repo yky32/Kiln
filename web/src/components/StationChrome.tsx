@@ -1,10 +1,15 @@
+import type { StoredSession } from "../lib/session";
+import { ProfileMenu } from "./ProfileMenu";
+
 export function StationHeader({
   eyebrow,
   trailing,
+  session = null,
   mock = false,
 }: {
   eyebrow: string;
-  trailing: string;
+  trailing?: string;
+  session?: StoredSession | null;
   mock?: boolean;
 }) {
   return (
@@ -15,7 +20,11 @@ export function StationHeader({
           <span className="truncate text-xs text-white/70">{eyebrow}</span>
           {mock ? <span className="station-chip chip-gold">Mock</span> : null}
         </div>
-        <div className="shrink-0 text-xs text-white/80 sm:text-sm">{trailing}</div>
+        {session ? (
+          <ProfileMenu session={session} />
+        ) : trailing ? (
+          <div className="shrink-0 text-xs text-white/80 sm:text-sm">{trailing}</div>
+        ) : null}
       </header>
       <div className="route-strip" aria-hidden="true">
         <span />
