@@ -1,9 +1,11 @@
 export function StationHeader({
   eyebrow,
   trailing,
+  mock = false,
 }: {
   eyebrow: string;
   trailing: string;
+  mock?: boolean;
 }) {
   return (
     <>
@@ -11,6 +13,7 @@ export function StationHeader({
         <div className="flex min-w-0 items-baseline gap-2">
           <span className="text-lg font-semibold tracking-tight">Kiln</span>
           <span className="truncate text-xs text-white/70">{eyebrow}</span>
+          {mock ? <span className="station-chip chip-gold">Mock</span> : null}
         </div>
         <div className="shrink-0 text-xs text-white/80 sm:text-sm">{trailing}</div>
       </header>

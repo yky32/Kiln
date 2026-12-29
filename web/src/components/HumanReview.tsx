@@ -15,15 +15,11 @@ function ciLabel(status: ControlTrain["ciStatus"]): string {
   return "not recorded";
 }
 
-function reviewerVerdict(train: ControlTrain): string {
-  if (!train.reviewerRan) return "The AI reviewer has not recorded a verdict.";
-  const verdict =
-    train.reviewVerdict === "changes_requested"
-      ? "requested changes"
-      : train.reviewVerdict === "approved"
-        ? "approved"
-        : "ran";
-  return train.reviewSummary ? `AI reviewer ${verdict}: ${train.reviewSummary}` : `AI reviewer ${verdict}`;
+function reviewerChip(train: ControlTrain): { className: string; label: string } {
+  if (!train.reviewerRan) return { className: "station-chip chip-gold", label: "waiting" };
+  if (train.reviewVerdict === "changes_requested") return { className: "station-chip chip-red", label: "changes" };
+  if (train.reviewVerdict === "approved") return { className: "station-chip chip-green", label: "approved" };
+  return { className: "station-chip chip-blue", label: "ran" };
 }
 
 function retryNotes(train: ControlTrain): string | null {
@@ -45,54 +41,43 @@ function retryNotes(train: ControlTrain): string | null {
 export function HumanReview({
   train,
   ciStatus,
-  ciSummary,
 }: {
   train: ControlTrain;
   ciStatus?: ControlTrain["ciStatus"];
-  ciSummary?: string | null;
 }) {
   const status = ciStatus ?? train.ciStatus ?? null;
-  const summary = ciSummary ?? train.ciSummary ?? null;
   const examples = train.acceptanceExamples ?? [];
   const notes = retryNotes(train);
+  const review = reviewerChip(train);
 
   return (
     <div className="line-packet" aria-label="Human review">
       <div>
         <div className="panel-label">Request</div>
-        <p className="mt-2 text-sm font-semibold">{train.request}</p>
-        <p className="mt-1 text-xs text-[var(--ink-muted)]">
-          {train.requestedBy}
-          {train.mine ? " · yours" : ""}
-          {` · ${train.repo}`}
-          {train.prNumber ? ` · #${train.prNumber}` : ""}
-        </p>
-        {examples.length > 0 && (
+        {examples.length > 0 ? (
           <ul className="mt-2 list-disc space-y-1 pl-4 text-xs text-[var(--ink-muted)]">
             {examples.map((example) => (
               <li key={example}>{example}</li>
             ))}
           </ul>
+        ) : (
+          <p className="mt-2 text-xs text-[var(--ink-muted)]">No examples</p>
         )}
       </div>
 
       <div>
         <div className="mb-2 flex items-center justify-between gap-2">
           <div className="panel-label">CI</div>
-          {status ? <span className={CI_CHIP[status]}>{ciLabel(status)}</span> : <span className="station-chip chip-gold">not recorded</span>}
+          {status ? <span className={CI_CHIP[status]}>{ciLabel(status)}</span> : <span className="station-chip chip-gold">none</span>}
         </div>
-        <p className="text-sm">{summary ?? "No CI result is recorded on this train yet."}</p>
       </div>
 
       <div>
-        <div className="panel-label">AI reviewer</div>
-        <p className="mt-2 text-sm">{reviewerVerdict(train)}</p>
-        {notes && (
-          <div className="mt-3">
-            <div className="panel-label">Retry</div>
-            <p className="mt-2 text-sm text-[var(--route-red)]">{notes}</p>
-          </div>
-        )}
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <div className="panel-label">AI reviewer</div>
+          <span className={review.className}>{review.label}</span>
+        </div>
+        {notes && <p className="text-sm text-[var(--route-red)]">{notes}</p>}
       </div>
 
       <div>
@@ -102,9 +87,8 @@ export function HumanReview({
             Open pull request
           </a>
         ) : (
-          <p className="mt-2 text-sm text-[var(--ink-muted)]">Pending. Open it on GitHub when it exists.</p>
+          <span className="station-chip chip-gold mt-3">pending</span>
         )}
-        <p className="mt-2 text-xs text-[var(--ink-muted)]">Merge stays on GitHub.</p>
       </div>
     </div>
   );

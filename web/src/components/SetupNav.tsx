@@ -1,3 +1,8 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+
 function ControlRoomIcon() {
   return (
     <svg className="setup-nav-icon" viewBox="0 0 20 20" aria-hidden="true">
@@ -46,20 +51,39 @@ const TABS = [
   { href: "/setup/thinking", key: "thinking" as const, label: "Thinking", Icon: ThinkingIcon },
 ];
 
-export function SetupNav({ current }: { current?: "project" | "repos" | "room" | "thinking" }) {
+export type SetupTab = "project" | "repos" | "room" | "thinking";
+
+export function tabFromPath(pathname: string): SetupTab {
+  if (pathname.startsWith("/setup/project")) return "project";
+  if (pathname.startsWith("/setup/repos") || pathname.startsWith("/setup/git")) return "repos";
+  if (pathname.startsWith("/setup/thinking")) return "thinking";
+  return "room";
+}
+
+export function SetupNav({
+  current,
+  mock = false,
+}: {
+  current?: SetupTab;
+  mock?: boolean;
+}) {
+  const pathname = usePathname();
+  const active = current ?? tabFromPath(pathname);
+
   return (
     <nav className="setup-nav" aria-label="Setup">
       {TABS.map(({ href, key, label, Icon }) => (
-        <a
+        <Link
           key={key}
           href={href}
-          className={`setup-nav-tab${current === key ? " is-current" : ""}`}
-          aria-current={current === key ? "page" : undefined}
+          className={`setup-nav-tab${active === key ? " is-current" : ""}`}
+          aria-current={active === key ? "page" : undefined}
         >
           <Icon />
           <span>{label}</span>
-        </a>
+        </Link>
       ))}
+      {mock ? <span className="station-chip chip-gold setup-nav-mock">Mock</span> : null}
     </nav>
   );
 }

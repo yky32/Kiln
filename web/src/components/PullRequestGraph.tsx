@@ -27,19 +27,17 @@ export function PullRequestGraph({
   error,
   loading,
   mock = false,
-  reviewerNote = null,
 }: {
   graph: PullRequestGraphBody | null;
   error: string | null;
   loading: boolean;
   mock?: boolean;
-  reviewerNote?: string | null;
 }) {
   if (loading && !graph) {
     return (
       <section className="panel p-5 sm:p-6">
         <div className="panel-label">Pull request</div>
-        <p className="mt-3 text-sm text-[var(--ink-muted)]">Loading the pull request graph from GitHub.</p>
+        <p className="mt-3 text-sm text-[var(--ink-muted)]">Loading…</p>
       </section>
     );
   }
@@ -62,29 +60,25 @@ export function PullRequestGraph({
     <section className={`panel p-5 sm:p-6 ${mock ? "mock-banner" : ""}`} aria-label="Pull request graph">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
-          <div className="panel-label">{mock ? "Mock pull request graph" : "Pull request graph"}</div>
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="panel-label">{mock ? "Mock pull request graph" : "Pull request graph"}</div>
+            {mock ? <span className="station-chip chip-gold">Mock</span> : <span className="station-chip chip-green">Live</span>}
+          </div>
           <h2 className="mt-1 text-xl font-semibold tracking-tight">
             {pr.repo}#{pr.number}
           </h2>
           <p className="mt-1 text-sm">{pr.title}</p>
           <p className="mt-1 text-xs text-[var(--ink-muted)]">
             {pr.author} · {pr.branch} · {pr.state}
-            {pr.merged ? " · merged on GitHub" : ""}
+            {pr.merged ? " · merged" : ""}
           </p>
         </div>
         <div className="flex shrink-0 flex-col items-stretch gap-2 sm:items-end">
           <a href={pr.htmlUrl} target="_blank" rel="noreferrer" className="btn-navy px-3 py-1.5 text-center text-xs">
             Open pull request
           </a>
-          <p className="text-xs text-[var(--ink-muted)]">Merge stays on GitHub.</p>
         </div>
       </div>
-
-      {mock && (
-        <p className="mt-3 text-sm text-[var(--ink-muted)]">
-          This graph is sample data. kiln-core is unavailable, so it is labelled mock and is not live GitHub data.
-        </p>
-      )}
 
       {error && <p className="mt-3 text-sm text-[var(--route-red)]">{error}</p>}
 
@@ -150,11 +144,8 @@ export function PullRequestGraph({
               {REVIEW_LABEL[reviewState]}
             </span>
           </div>
-          {reviewerNote && <p className="mb-3 text-sm text-[var(--ink-muted)]">{reviewerNote}</p>}
           {graph.reviews.length === 0 ? (
-            <p className="text-sm text-[var(--ink-muted)]">
-              {reviewerNote ? "GitHub has no review yet. A person reviews and merges on GitHub." : "No reviews yet. A person reviews and merges on GitHub."}
-            </p>
+            <p className="text-sm text-[var(--ink-muted)]">No reviews yet</p>
           ) : (
             <ol className="pr-graph">
               {graph.reviews.map((review) => (

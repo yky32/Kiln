@@ -175,6 +175,58 @@ export function mockRuns(session: StoredSession): RunsResponse {
   };
 }
 
+/** A mock train queued from the New use case form while kiln-core is unreachable. */
+export function queueMockUseCase(
+  session: StoredSession,
+  request: string,
+  acceptanceExamples: string[] = [],
+): ControlTrain {
+  const id = `mock-queued-${crypto.randomUUID()}`;
+  return train({
+    id,
+    useCaseId: id,
+    runId: id,
+    request,
+    requestedBy: session.displayName,
+    mine: true,
+    repo: "mock/factory",
+    status: "queued",
+    stage: "queued",
+    station: 0,
+    motion: "held",
+    held: false,
+    holdReasons: [],
+    waitingOnYou: false,
+    prUrl: null,
+    prNumber: null,
+    workItemStatus: null,
+    error: null,
+    reviewerRan: false,
+    reviewVerdict: null,
+    reviewSummary: null,
+    loopCount: 0,
+    loopLimit: 3,
+    lastFixReason: null,
+    acceptanceExamples,
+    ciStatus: null,
+    ciSummary: null,
+    failureNotes: null,
+    thinkingPlaybook: "auto",
+    thinkingStep: "queued",
+    thinkingNote: "Queued in mock mode. Connect kiln-core to start a real factory run.",
+    updatedAt: new Date().toISOString(),
+  });
+}
+
+export function withQueuedMockTrain(room: RunsResponse, queued: ControlTrain): RunsResponse {
+  const lines = room.lines.length ? room.lines : [{ id: "factory", name: "Factory", trains: [] }];
+  const [first, ...rest] = lines;
+  return {
+    ...room,
+    lines: [{ ...first, trains: [queued, ...first.trains] }, ...rest],
+  };
+}
+
 /** Sample pull request graph used only while kiln-core is unreachable. */
 export function mockPullRequestGraph(train: ControlTrain): PullRequestGraph | null {
   if (train.prNumber == null || !train.prUrl) return null;

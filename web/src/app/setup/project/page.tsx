@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import type { Project } from "@kiln/types";
+import { MockConnectNotice, MockDisabledNote } from "../../../components/MockConnectNotice";
 import { SetupNav } from "../../../components/SetupNav";
 import { StationHeader } from "../../../components/StationChrome";
 import { bootSetup, createProject, listProjects } from "../../../lib/setup";
@@ -15,6 +16,10 @@ export default function ProjectSetupPage() {
   const [name, setName] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    document.title = "Project · Kiln";
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -69,9 +74,9 @@ export default function ProjectSetupPage() {
 
   return (
     <div className="flex min-h-screen flex-col">
-      <StationHeader eyebrow="Project setup" trailing={`${session.displayName} · Project`} />
+      <StationHeader eyebrow="Project setup" trailing={`${session.displayName} · Project`} mock={mock} />
       <main className="line-focus-page">
-        <SetupNav current="project" />
+        <SetupNav current="project" mock={mock} />
         <header className="mb-4">
           <div className="panel-label">Setup · Project</div>
           <h1 className="mt-1 text-3xl font-semibold tracking-tight">Project</h1>
@@ -81,9 +86,10 @@ export default function ProjectSetupPage() {
         </header>
 
         {mock && (
-          <div className="panel mock-banner mb-4 p-4 text-sm">
-            kiln-core is unavailable, so project setup cannot run. When core is reachable, a signed-in person can create a project here.
-          </div>
+          <MockConnectNotice />
+        )}
+        {mock && (
+          <MockDisabledNote>Project setup works after core is connected.</MockDisabledNote>
         )}
 
         <form onSubmit={submit} className="panel mb-4 p-5 sm:p-6">

@@ -45,7 +45,7 @@ export function SignIn({
 
   return (
     <div className="flex min-h-screen flex-col">
-      <StationHeader eyebrow="Code, refined until green" trailing="Control room" />
+      <StationHeader eyebrow="Code, refined until green" trailing="Control room" mock={mock} />
       <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col justify-center gap-10 px-4 py-10 lg:flex-row lg:items-center lg:gap-16 lg:px-8">
         <div className="min-w-0 flex-1">
           <h1 className="max-w-xl text-4xl font-semibold tracking-tight sm:text-5xl">
@@ -64,7 +64,7 @@ export function SignIn({
           <h2 className="text-2xl font-semibold tracking-tight">Sign in</h2>
           <p className="mt-2 text-sm text-[var(--ink-muted)]">
             {mock
-              ? "kiln-core is unavailable. Sign in with a name to open the mock control room. This is not live factory data."
+              ? "Sign in with a name for the mock control room."
               : github
                 ? "Sign in with GitHub so the factory can identify who submitted the use case."
                 : local

@@ -14,6 +14,7 @@ import {
   REASONING_BUDGETS,
   THINKING_PLAYBOOKS,
 } from "../../../lib/thinking";
+import { MockConnectNotice, MockDisabledNote } from "../../../components/MockConnectNotice";
 import { SetupNav } from "../../../components/SetupNav";
 import { StationHeader } from "../../../components/StationChrome";
 import { bootSetup, getThinkingProcess, listProjects, updateThinkingProcess } from "../../../lib/setup";
@@ -56,6 +57,10 @@ export default function ThinkingSetupPage() {
     () => projects.find((project) => project.id === projectId) ?? projects[0] ?? null,
     [projects, projectId],
   );
+
+  useEffect(() => {
+    document.title = "Thinking · Kiln";
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -142,21 +147,19 @@ export default function ThinkingSetupPage() {
 
   return (
     <div className="flex min-h-screen flex-col">
-      <StationHeader eyebrow="Thinking process" trailing={`${session.displayName} · Thinking`} />
+      <StationHeader eyebrow="Thinking process" trailing={`${session.displayName} · Thinking`} mock={mock} />
       <main className="line-focus-page">
-        <SetupNav current="thinking" />
+        <SetupNav current="thinking" mock={mock} />
         <header className="mb-4">
           <div className="panel-label">Setup · Thinking</div>
           <h1 className="mt-1 text-3xl font-semibold tracking-tight">Thinking process</h1>
-          <p className="mt-1 text-sm text-[var(--ink-muted)]">
-            The factory agent restates the request, matches a playbook, applies the principle groups you leave on, decides reversible choices, proves the change, and opens a pull request. It stops when a person must decide. Merge stays on GitHub.
-          </p>
         </header>
 
         {mock && (
-          <div className="panel mock-banner mb-4 p-4 text-sm">
-            kiln-core is unavailable, so the thinking process cannot be saved. When core is reachable, the factory owner can configure it here.
-          </div>
+          <MockConnectNotice />
+        )}
+        {mock && (
+          <MockDisabledNote>Thinking works after core is connected.</MockDisabledNote>
         )}
 
         <form onSubmit={submit} className="panel mb-4 p-5 sm:p-6">
