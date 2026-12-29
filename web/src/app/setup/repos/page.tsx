@@ -102,7 +102,7 @@ export default function GitReposSetupPage() {
         {mock ? (
           <section className="panel setup-panel">
             <div className="panel-label">GitHub repos</div>
-            <p className="mt-2 text-sm text-[var(--ink-muted)]">No GitHub repos yet.</p>
+            <p className="mt-2 text-sm text-[var(--ink-muted)]">GitHub is not connected.</p>
           </section>
         ) : (
           <>
