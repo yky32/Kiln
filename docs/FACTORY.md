@@ -78,7 +78,7 @@ kiln-agent:
 5. Commits, pushes, and opens a pull request
 6. Stops. It never merges.
 
-The board shows those stages before the pull request exists. When the pull request opens, the run links it. After reconcile, the pull request also appears as a work item. After CI passes, an AI reviewer examines the change. If CI fails or review asks for changes, core restarts the builder on the same branch with the failure notes, until the loop limit of 3. After that limit the train is held for a person.
+The control room shows those stages as a Factory line. Each run is a train on that line. The lane places the train at the station from the run and shows whether it is moving or held, with the hold reason when it is held. The selected train hangs from its station. When the pull request opens, the run links it. After reconcile, the pull request also appears as a work item. After CI passes, an AI reviewer examines the change. If CI fails or review asks for changes, core restarts the builder on the same branch with the failure notes, until the loop limit of 3. After that limit the train is held for a person.
 
 From a waiting train, the control room shows that the train is waiting on the human, with the original request, the evidence (CI result, AI reviewer verdict, and retry or loop-limit notes when those exist), and a link to the pull request. Open pull request opens the GitHub pull request. The control room also shows that pull request as a graph of commits, checks, and review, loaded from `GET /pull-requests/:owner/:repo/:number` on kiln-core. Merge stays on GitHub. Kiln never merges.
 

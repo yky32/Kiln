@@ -29,6 +29,7 @@ The factory slice walkthrough is in [docs/FACTORY.md](../docs/FACTORY.md).
 - GitHub sign-in, with a local operator fallback only for local development
 - When kiln-core is unreachable, local name sign-in and a labelled mock control room
 - After sign-in, land on the live control room (or the mock room while the backend is missing)
+- Line focus: the Factory route is the page, the lane shows each train’s station, motion, and hold reason from the run, and the selected train hangs from its station
 - Every visible run is a train on the Factory line
 - Held trains: check failed, review open, or a person must act
 - Runs waiting on the signed-in person are highlighted, with the original request, CI result, AI reviewer verdict, retry notes when they exist, and a link to the GitHub pull request
