@@ -276,13 +276,267 @@ body {
   margin-top: 0.15rem;
 }
 
+.line-focus-page {
+  width: 100%;
+  padding: 1.25rem 1rem 1.5rem;
+}
+
+.line-focus-top {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  margin-bottom: 1rem;
+}
+
+.line-focus-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+  font-size: 0.8125rem;
+}
+
+.line-focus-counts b {
+  font-weight: 650;
+}
+
+.line-map {
+  background: var(--panel);
+  border: var(--rule);
+  border-radius: 4px;
+  padding: 1.15rem 0.9rem 1.1rem;
+}
+
+.line-route {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  min-height: 7.5rem;
+}
+
+.line-route::before {
+  content: "";
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  top: 1.15rem;
+  height: 12px;
+  background: var(--route-blue);
+  border-radius: 999px;
+}
+
+.line-stop {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  min-width: 0;
+}
+
+.line-stop .station-dot {
+  width: 22px;
+  height: 22px;
+  border-width: 3px;
+}
+
+.line-stop.is-current .station-dot.failed,
+.line-stop.is-held .station-dot {
+  width: 28px;
+  height: 28px;
+  margin-top: -3px;
+  border-color: var(--route-red);
+  background: var(--route-red);
+}
+
+.line-stop-name {
+  margin-top: 0.55rem;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.line-stop.is-current .line-stop-name,
+.line-stop.is-held .line-stop-name {
+  color: var(--route-red);
+}
+
+.line-stop-note {
+  margin-top: 0.15rem;
+  min-height: 0.9rem;
+  font-size: 11px;
+  color: var(--ink-muted);
+}
+
+.line-stop-trains {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: 0.45rem;
+  width: 100%;
+}
+
+.line-train-flag {
+  max-width: 100%;
+  border: var(--rule);
+  border-radius: 999px;
+  padding: 0.15rem 0.55rem;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: lowercase;
+  background: var(--panel);
+  color: var(--navy);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.line-train-flag.is-waiting {
+  background: #f8d7da;
+  color: #8a1218;
+}
+
+.line-train-flag.is-held {
+  background: #f4e8b8;
+  color: #7a6410;
+}
+
+.line-train-flag.is-moving {
+  background: #d6e6f8;
+  color: #0f4f9a;
+}
+
+.line-train-flag.is-arrived {
+  background: #d5eedd;
+  color: #146338;
+}
+
+.line-train-flag.is-selected {
+  box-shadow: 0 0 0 2px var(--route-blue);
+}
+
+.line-hang {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  margin-top: 0.15rem;
+}
+
+.line-stem {
+  width: 4px;
+  height: 22px;
+  margin: 0 auto;
+  background: var(--route-red);
+  border-radius: 999px;
+}
+
+.line-ticket {
+  background: #fff8f4;
+  border: 2px solid var(--route-red);
+  border-radius: 4px;
+  padding: 1rem 1rem 0.9rem;
+}
+
+.line-ticket.is-held {
+  background: #fffbeb;
+  border-color: var(--route-gold);
+}
+
+.line-ticket.is-plain {
+  background: var(--paper);
+  border-color: var(--navy);
+}
+
+.line-packet {
+  display: grid;
+  gap: 0;
+  margin-top: 0.85rem;
+  border: var(--rule);
+  border-radius: 4px;
+  background: var(--panel);
+  overflow: hidden;
+}
+
+.line-packet > div {
+  padding: 0.75rem 0.8rem;
+  border-top: var(--rule);
+}
+
+.line-packet > div:first-child {
+  border-top: 0;
+}
+
+.line-focus-below {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-top: 0.9rem;
+}
+
+@media (min-width: 840px) {
+  .line-focus-page {
+    padding: 1.35rem 1.75rem 1.6rem;
+  }
+
+  .line-focus-top {
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: space-between;
+  }
+
+  .line-focus-counts {
+    justify-content: flex-end;
+  }
+
+  .line-packet {
+    grid-template-columns: 1.35fr 0.85fr 1fr 0.9fr;
+  }
+
+  .line-packet > div {
+    border-top: 0;
+    border-right: var(--rule);
+  }
+
+  .line-packet > div:last-child {
+    border-right: 0;
+  }
+
+  .line-focus-below {
+    flex-direction: row;
+    align-items: stretch;
+  }
+}
+
 @media (max-width: 840px) {
-  .factory-line::before {
+  .factory-line::before,
+  .line-route::before {
     left: 10%;
     right: 10%;
   }
 
-  .station-name {
+  .station-name,
+  .line-stop-name {
     font-size: 10px;
+  }
+
+  .line-route::before {
+    top: 1.05rem;
+    height: 10px;
+  }
+
+  .line-stop-note {
+    display: none;
+  }
+
+  .line-train-flag {
+    font-size: 9px;
+    padding: 0.1rem 0.35rem;
+  }
+
+  .line-stop.is-current .station-dot.failed,
+  .line-stop.is-held .station-dot {
+    width: 22px;
+    height: 22px;
+    margin-top: 0;
   }
 }
