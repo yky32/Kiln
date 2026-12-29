@@ -309,6 +309,13 @@ export type ControlTrain = {
   loopCount?: number;
   loopLimit?: number;
   lastFixReason?: "ci" | "review" | null;
+  /** Original acceptance examples from the use case. */
+  acceptanceExamples?: string[];
+  /** Latest CI result a person needs before merging. */
+  ciStatus?: "pass" | "fail" | "pending" | null;
+  ciSummary?: string | null;
+  /** Notes from the last CI or review retry, when a retry happened. */
+  failureNotes?: string | null;
   updatedAt: string;
 };
 

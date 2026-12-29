@@ -291,6 +291,13 @@ type ControlTrain = {
   loopCount?: number
   loopLimit?: number
   lastFixReason?: 'ci' | 'review' | null
+  /** Original acceptance examples from the use case. */
+  acceptanceExamples?: string[]
+  /** Latest CI result a person needs before merging. */
+  ciStatus?: 'pass' | 'fail' | 'pending' | null
+  ciSummary?: string | null
+  /** Notes from the last CI or review retry, when a retry happened. */
+  failureNotes?: string | null
   updatedAt: string
 }
 
@@ -306,7 +313,7 @@ type RunsResponse = {
 }
 ```
 
-A train is held when a check failed, a review is open, or a person must act. After CI, a factory train stays at CI until the AI reviewer records a verdict. Review then means that reviewer ran. If CI fails or review asks for changes, the factory restarts the builder on the same branch until the loop limit. After that limit the train is held for a person. `waitingOnYou` is true when that held train was requested by the signed-in person. Merge stays on GitHub.
+A train is held when a check failed, a review is open, or a person must act. After CI, a factory train stays at CI until the AI reviewer records a verdict. Review then means that reviewer ran. If CI fails or review asks for changes, the factory restarts the builder on the same branch until the loop limit. After that limit the train is held for a person. `waitingOnYou` is true when that held train was requested by the signed-in person. A waiting train shows the original request and the evidence a person needs before merging: CI result, AI reviewer verdict, and retry or loop-limit notes when those exist. Merge stays on GitHub. Kiln never merges.
 
 ## Pull request graph
 

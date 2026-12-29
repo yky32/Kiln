@@ -56,6 +56,10 @@ export function mockRuns(session: StoredSession): RunsResponse {
       loopCount: 0,
       loopLimit: 3,
       lastFixReason: null,
+      acceptanceExamples: ["A failed webhook delivery is retried"],
+      ciStatus: "pass",
+      ciSummary: "check passed",
+      failureNotes: null,
       updatedAt: now,
     }),
     train({
@@ -83,6 +87,10 @@ export function mockRuns(session: StoredSession): RunsResponse {
       loopCount: 0,
       loopLimit: 3,
       lastFixReason: null,
+      acceptanceExamples: [],
+      ciStatus: "pending",
+      ciSummary: "CI is running",
+      failureNotes: null,
       updatedAt: now,
     }),
     train({
@@ -110,6 +118,10 @@ export function mockRuns(session: StoredSession): RunsResponse {
       loopCount: 3,
       loopLimit: 3,
       lastFixReason: "ci",
+      acceptanceExamples: ["bun test passes"],
+      ciStatus: "fail",
+      ciSummary: "bun test failed",
+      failureNotes: "CI failed: bun test failed",
       updatedAt: now,
     }),
     train({
@@ -137,6 +149,10 @@ export function mockRuns(session: StoredSession): RunsResponse {
       loopCount: 1,
       loopLimit: 3,
       lastFixReason: "ci",
+      acceptanceExamples: ["The board uses Line Map stations"],
+      ciStatus: "pass",
+      ciSummary: "check passed",
+      failureNotes: "CI failed: station labels were missing",
       updatedAt: now,
     }),
   ];
