@@ -19,6 +19,7 @@ export function UseCaseForm({
 }) {
   const [request, setRequest] = useState("");
   const [examples, setExamples] = useState("");
+  const [showExamples, setShowExamples] = useState(false);
   const [projectId, setProjectId] = useState(projects[0]?.id ?? "");
   const [repo, setRepo] = useState(projects[0]?.repos[0] ?? "");
   const [error, setError] = useState<string | null>(null);
@@ -88,6 +89,7 @@ export function UseCaseForm({
       });
       setRequest("");
       setExamples("");
+      setShowExamples(false);
       setQueued(true);
       setSuccess(mock ? "Queued (mock)" : "Started");
     } catch (err) {
@@ -98,16 +100,16 @@ export function UseCaseForm({
   }
 
   return (
-    <form onSubmit={submit} className={`panel use-case-form p-5 sm:p-6${queued ? " is-queued" : ""}`}>
+    <form onSubmit={submit} className={`quiet-queue${queued ? " is-queued" : ""}`}>
       <div className="panel-label">New use case</div>
       {projects.length > 0 && (
-        <>
-          <label className="mt-5 block text-xs font-semibold uppercase tracking-widest text-[var(--ink-muted)]" htmlFor="use-case-project">
+        <div className="quiet-queue-picks">
+          <label className="sr-only" htmlFor="use-case-project">
             Project
           </label>
           <select
             id="use-case-project"
-            className="field mt-2"
+            className="quiet-field"
             value={selected?.id ?? ""}
             onChange={(event) => setProjectId(event.target.value)}
           >
@@ -119,12 +121,12 @@ export function UseCaseForm({
           </select>
           {(selected?.repos.length ?? 0) > 1 && (
             <>
-              <label className="mt-4 block text-xs font-semibold uppercase tracking-widest text-[var(--ink-muted)]" htmlFor="use-case-repo">
+              <label className="sr-only" htmlFor="use-case-repo">
                 GitHub repo
               </label>
               <select
                 id="use-case-repo"
-                className="field mt-2"
+                className="quiet-field"
                 value={repo}
                 onChange={(event) => setRepo(event.target.value)}
               >
@@ -136,46 +138,56 @@ export function UseCaseForm({
               </select>
             </>
           )}
+        </div>
+      )}
+      <div className="quiet-queue-row">
+        <label className="sr-only" htmlFor="use-case-request">
+          Use case
+        </label>
+        <input
+          id="use-case-request"
+          value={request}
+          onChange={(event) => {
+            setRequest(event.target.value);
+            if (success) setSuccess(null);
+          }}
+          className="quiet-field"
+          placeholder="Describe the next change"
+          required
+        />
+        <button type="submit" disabled={!canSubmit} className="btn-ghost quiet-queue-submit">
+          {busy ? "Starting factory…" : mock ? "Queue use case" : "Start factory"}
+        </button>
+      </div>
+      <button
+        type="button"
+        className="quiet-examples-toggle"
+        onClick={() => setShowExamples((current) => !current)}
+        aria-expanded={showExamples}
+      >
+        {showExamples ? "Hide acceptance examples" : "Acceptance examples (optional)"}
+      </button>
+      {showExamples ? (
+        <>
+          <label className="sr-only" htmlFor="use-case-examples">
+            Acceptance examples
+          </label>
+          <textarea
+            id="use-case-examples"
+            value={examples}
+            onChange={(event) => setExamples(event.target.value)}
+            rows={3}
+            className="quiet-field quiet-examples"
+            placeholder="Optional. One example per line."
+          />
         </>
-      )}
-      <label className="mt-5 block text-xs font-semibold uppercase tracking-widest text-[var(--ink-muted)]" htmlFor="use-case-request">
-        Use case
-      </label>
-      <textarea
-        id="use-case-request"
-        value={request}
-        onChange={(event) => {
-          setRequest(event.target.value);
-          if (success) setSuccess(null);
-        }}
-        rows={3}
-        className="field mt-2"
-        placeholder="I want to build a user registration referencing an Uber-like app"
-        required
-      />
-      <label className="mt-4 block text-xs font-semibold uppercase tracking-widest text-[var(--ink-muted)]" htmlFor="use-case-examples">
-        Acceptance examples
-      </label>
-      <textarea
-        id="use-case-examples"
-        value={examples}
-        onChange={(event) => setExamples(event.target.value)}
-        rows={3}
-        className="field mt-2"
-        placeholder="Optional. One example per line. The factory fills defaults if this is empty."
-      />
-      {!request.trim() && !success && (
-        <p className="mt-3 text-sm text-[var(--ink-muted)]">Enter a use case to submit.</p>
-      )}
+      ) : null}
       {error && <p className="mt-3 text-sm text-[var(--route-red)]">{error}</p>}
       {success && (
         <p className="use-case-feedback" role="status">
           {success}
         </p>
       )}
-      <button type="submit" disabled={!canSubmit} className="btn-navy mt-5 px-4 py-2.5 text-sm">
-        {busy ? "Starting factory…" : mock ? "Queue use case" : "Start factory"}
-      </button>
     </form>
   );
 }

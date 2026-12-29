@@ -2,24 +2,18 @@
 
 import type { ControlTrain } from "@kiln/types";
 
-const CI_CHIP: Record<"pass" | "fail" | "pending", string> = {
-  pass: "station-chip chip-green",
-  fail: "station-chip chip-red",
-  pending: "station-chip chip-gold",
-};
-
-function ciLabel(status: ControlTrain["ciStatus"]): string {
-  if (status === "pass") return "passed";
-  if (status === "fail") return "failed";
-  if (status === "pending") return "running";
-  return "not recorded";
+function ciWord(status: ControlTrain["ciStatus"]): string {
+  if (status === "pass") return "Passed";
+  if (status === "fail") return "Failed";
+  if (status === "pending") return "Running";
+  return "Not recorded";
 }
 
-function reviewerChip(train: ControlTrain): { className: string; label: string } {
-  if (!train.reviewerRan) return { className: "station-chip chip-gold", label: "waiting" };
-  if (train.reviewVerdict === "changes_requested") return { className: "station-chip chip-red", label: "changes" };
-  if (train.reviewVerdict === "approved") return { className: "station-chip chip-green", label: "approved" };
-  return { className: "station-chip chip-blue", label: "ran" };
+function reviewerWord(train: ControlTrain): string {
+  if (!train.reviewerRan) return "Waiting";
+  if (train.reviewVerdict === "changes_requested") return "Changes requested";
+  if (train.reviewVerdict === "approved") return "Approved";
+  return "Ran";
 }
 
 function retryNotes(train: ControlTrain): string | null {
@@ -38,58 +32,26 @@ function retryNotes(train: ControlTrain): string | null {
   return parts.length ? parts.join(" · ") : null;
 }
 
-export function HumanReview({
-  train,
-  ciStatus,
-}: {
-  train: ControlTrain;
-  ciStatus?: ControlTrain["ciStatus"];
-}) {
-  const status = ciStatus ?? train.ciStatus ?? null;
+export function HumanReview({ train }: { train: ControlTrain }) {
   const examples = train.acceptanceExamples ?? [];
+  const request = examples[0] ?? train.request;
   const notes = retryNotes(train);
-  const review = reviewerChip(train);
 
   return (
-    <div className="line-packet" aria-label="Human review">
+    <div className="quiet-evidence" aria-label="Train evidence">
       <div>
         <div className="panel-label">Request</div>
-        {examples.length > 0 ? (
-          <ul className="mt-2 list-disc space-y-1 pl-4 text-xs text-[var(--ink-muted)]">
-            {examples.map((example) => (
-              <li key={example}>{example}</li>
-            ))}
-          </ul>
-        ) : (
-          <p className="mt-2 text-xs text-[var(--ink-muted)]">No examples</p>
-        )}
+        <p className="quiet-evidence-value">{request}</p>
       </div>
-
       <div>
-        <div className="mb-2 flex items-center justify-between gap-2">
-          <div className="panel-label">CI</div>
-          {status ? <span className={CI_CHIP[status]}>{ciLabel(status)}</span> : <span className="station-chip chip-gold">none</span>}
-        </div>
+        <div className="panel-label">CI</div>
+        <p className="quiet-evidence-value">{ciWord(train.ciStatus)}</p>
       </div>
-
       <div>
-        <div className="mb-2 flex items-center justify-between gap-2">
-          <div className="panel-label">AI reviewer</div>
-          <span className={review.className}>{review.label}</span>
-        </div>
-        {notes && <p className="text-sm text-[var(--route-red)]">{notes}</p>}
+        <div className="panel-label">AI reviewer</div>
+        <p className="quiet-evidence-value">{reviewerWord(train)}</p>
       </div>
-
-      <div>
-        <div className="panel-label">Pull request</div>
-        {train.prUrl ? (
-          <a href={train.prUrl} target="_blank" rel="noreferrer" className="btn-navy mt-3 inline-flex px-3 py-1.5 text-xs">
-            Open pull request
-          </a>
-        ) : (
-          <span className="station-chip chip-gold mt-3">pending</span>
-        )}
-      </div>
+      {notes ? <p className="quiet-evidence-notes">{notes}</p> : null}
     </div>
   );
 }

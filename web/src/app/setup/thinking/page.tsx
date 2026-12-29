@@ -14,7 +14,7 @@ import {
   REASONING_BUDGETS,
   THINKING_PLAYBOOKS,
 } from "../../../lib/thinking";
-import { MockConnectNotice, MockDisabledNote } from "../../../components/MockConnectNotice";
+import { MockDisabledNote } from "../../../components/MockConnectNotice";
 import { SetupNav } from "../../../components/SetupNav";
 import { StationHeader } from "../../../components/StationChrome";
 import { bootSetup, getThinkingProcess, listProjects, updateThinkingProcess } from "../../../lib/setup";
@@ -148,30 +148,25 @@ export default function ThinkingSetupPage() {
   return (
     <div className="flex min-h-screen flex-col">
       <StationHeader eyebrow="Thinking process" session={session} mock={mock} />
-      <main className="line-focus-page">
+      <main className="quiet-page">
         <SetupNav current="thinking" mock={mock} />
-        <header className="mb-4">
-          <div className="panel-label">Setup · Thinking</div>
-          <h1 className="mt-1 text-3xl font-semibold tracking-tight">Thinking process</h1>
+        <header className="quiet-setup-head">
+          <h1 className="quiet-lead-title">Thinking process</h1>
+          <p className="quiet-lead-meta">
+            One project is one line, and each line has its own thinking process.
+          </p>
+          {mock ? <MockDisabledNote>Thinking works after core is connected.</MockDisabledNote> : null}
         </header>
 
-        {mock && (
-          <MockConnectNotice />
-        )}
-        {mock && (
-          <MockDisabledNote>Thinking works after core is connected.</MockDisabledNote>
-        )}
-
-        <form onSubmit={submit} className="panel mb-4 p-5 sm:p-6">
-          <div className="panel-label">Project</div>
+        <form onSubmit={submit} className="quiet-setup-form">
           {projects.length === 0 ? (
-            <p className="mt-3 text-sm text-[var(--ink-muted)]">Create a project first. One project is one line, and each line has its own thinking process.</p>
+            <p className="quiet-lead-meta">Create a project first.</p>
           ) : (
-            <label className="mt-3 block" htmlFor="thinking-project">
+            <label className="block" htmlFor="thinking-project">
+              <span className="panel-label">Project</span>
               <select
                 id="thinking-project"
-                aria-label="Project"
-                className="field"
+                className="quiet-field mt-2"
                 value={selected?.id ?? ""}
                 onChange={(event) => void chooseProject(event.target.value)}
                 disabled={mock || busy}
@@ -186,7 +181,7 @@ export default function ThinkingSetupPage() {
           )}
 
           <fieldset className="mt-5" disabled={mock || busy || !selected}>
-            <legend className="text-xs font-semibold uppercase tracking-widest text-[var(--ink-muted)]">Playbook</legend>
+            <legend className="panel-label">Playbook</legend>
             <div className="mt-2 flex flex-wrap gap-3">
               {THINKING_PLAYBOOKS.map((playbook) => (
                 <label key={playbook} className="inline-flex items-center gap-2 text-sm">
@@ -206,7 +201,7 @@ export default function ThinkingSetupPage() {
           </fieldset>
 
           <fieldset className="mt-5" disabled={mock || busy || !selected}>
-            <legend className="text-xs font-semibold uppercase tracking-widest text-[var(--ink-muted)]">Principle groups</legend>
+            <legend className="panel-label">Principle groups</legend>
             <div className="mt-2 flex flex-wrap gap-3">
               {PRINCIPLE_GROUPS.map((group) => (
                 <label key={group} className="inline-flex items-center gap-2 text-sm">
@@ -222,7 +217,7 @@ export default function ThinkingSetupPage() {
           </fieldset>
 
           <fieldset className="mt-5" disabled={mock || busy || !selected}>
-            <legend className="text-xs font-semibold uppercase tracking-widest text-[var(--ink-muted)]">Reasoning budget</legend>
+            <legend className="panel-label">Reasoning budget</legend>
             <div className="mt-2 flex flex-wrap gap-3">
               {REASONING_BUDGETS.map((budget) => (
                 <label key={budget} className="inline-flex items-center gap-2 text-sm">
@@ -269,12 +264,12 @@ export default function ThinkingSetupPage() {
             <span>Prove the change on the real artifact before opening the pull request. A compile or a self-report is not proof.</span>
           </label>
 
-          <label className="mt-5 block text-xs font-semibold uppercase tracking-widest text-[var(--ink-muted)]" htmlFor="owner-notes">
+          <label className="panel-label mt-5 block" htmlFor="owner-notes">
             Owner notes
           </label>
           <textarea
             id="owner-notes"
-            className="field mt-2 min-h-28"
+            className="quiet-field quiet-examples mt-2 min-h-28"
             value={process.ownerNotes}
             onChange={(event) => {
               setSaved(false);

@@ -18,7 +18,7 @@ export function StationHeader({
         <div className="flex min-w-0 items-baseline gap-2">
           <span className="text-lg font-semibold tracking-tight">Kiln</span>
           <span className="truncate text-xs text-white/70">{eyebrow}</span>
-          {mock ? <span className="station-chip chip-gold">Mock</span> : null}
+          {mock && !session ? <span className="station-chip chip-gold">Mock</span> : null}
         </div>
         {session ? (
           <ProfileMenu session={session} />
