@@ -219,6 +219,8 @@ type UseCase = {
   acceptanceExamples: string[]
   requestedBy: string
   repo: string
+  /** Project this use case belongs to. Null only on rows created before projects existed. */
+  projectId: string | null
   status: UseCaseStatus
   stage: string
   issueNumber: number | null
@@ -257,9 +259,33 @@ type RunEvent = {
 }
 ```
 
+## Project
+
+The product people work on. One project is one line on the control room. A signed-in person creates a project and names it. The project then connects one or more existing GitHub `owner/name` repos that person can reach. A use case belongs to one project and targets one repo on that project.
+
+Core seeds one default project named Factory whose repos are today's `GITHUB_REPOS` (or `yky32/kiln-core`). Existing use cases attach to that project, so the current single-factory path keeps working.
+
+```ts
+type Project = {
+  id: string
+  name: string
+  repos: string[]
+  createdAt: string
+  updatedAt: string
+}
+
+type GitHubRepoOption = {
+  fullName: string
+  private: boolean
+  description: string | null
+}
+```
+
+`GET /projects` lists projects. `POST /projects` creates one. `GET /projects/:id/repos` lists attached repos. `POST /projects/:id/repos` connects a repo. `GET /github-repos` lists GitHub repos the signed-in person can reach. GitHub stays the source of truth. Kiln attaches repos that already exist. It does not create a GitHub repo.
+
 ## Control room
 
-Derived on `GET /runs`. Not stored. One project is a line. Until projects exist, the current factory is one line named Factory. Each use case or unlinked pull request is a train.
+Derived on `GET /runs`. Not stored. One project is a line. Each use case or unlinked pull request on that project's repos is a train.
 
 ```ts
 type HoldReason = 'check_failed' | 'review_open' | 'person_must_act'

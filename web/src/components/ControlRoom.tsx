@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import type { ControlLine, ControlTrain, HoldReason, PullRequestGraph as PullRequestGraphBody, RunsResponse } from "@kiln/types";
+import type { ControlLine, ControlTrain, HoldReason, Project, PullRequestGraph as PullRequestGraphBody, RunsResponse } from "@kiln/types";
 import { FACTORY_STATIONS, StationHeader } from "./StationChrome";
 import { HumanReview } from "./HumanReview";
 import { PullRequestGraph } from "./PullRequestGraph";
+import { SetupNav } from "./SetupNav";
 import { UseCaseForm } from "./UseCaseForm";
 import { CORE_URL, readError } from "../lib/core";
 import { mockPullRequestGraph } from "../lib/mock";
@@ -153,6 +154,7 @@ export function ControlRoom({
   room,
   error,
   mock = false,
+  projects = [],
   onSubmit,
   onSignOut,
 }: {
@@ -160,7 +162,8 @@ export function ControlRoom({
   room: RunsResponse | null;
   error: string | null;
   mock?: boolean;
-  onSubmit: (input: { request: string; acceptanceExamples: string[] }) => Promise<void>;
+  projects?: Project[];
+  onSubmit: (input: { request: string; acceptanceExamples: string[]; projectId?: string; repo?: string }) => Promise<void>;
   onSignOut: () => void;
 }) {
   const lines = room?.lines ?? [];
@@ -231,8 +234,10 @@ export function ControlRoom({
   const liveLabel = mock ? "Mock trains · not live factory data" : room ? "Live trains from kiln-core" : "Loading trains";
   const githubLabel = mock ? "Mock data · kiln-core not connected" : room?.live ? "Connected to GitHub" : "GitHub not configured";
   const subtitle = waiting.length
-    ? `One project is this line. ${waiting.length === 1 ? "A held train is waiting on you." : `${waiting.length} trains are waiting on you.`}`
-    : "One project is this line. Each run is a train. Merge stays on GitHub.";
+    ? `One project is a line. ${waiting.length === 1 ? "A held train is waiting on you." : `${waiting.length} trains are waiting on you.`}`
+    : "One project is a line. Each run is a train. Merge stays on GitHub.";
+  const selectedLine = selected ? lines.find((line) => line.trains.some((train) => train.id === selected.id)) : null;
+  const lineLabel = lines.length > 1 ? (selectedLine?.name ?? `${lines.length} projects`) : (lines[0]?.name ?? "Factory");
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -241,9 +246,10 @@ export function ControlRoom({
         trailing={`${session.displayName} · Control room`}
       />
       <main className="line-focus-page">
+        <SetupNav current="room" />
         <header className="line-focus-top">
           <div>
-            <div className="panel-label">Line · {lines[0]?.name ?? "Factory"}</div>
+            <div className="panel-label">Line · {lineLabel}</div>
             <h1 className="mt-1 text-3xl font-semibold tracking-tight">Control room</h1>
             <p className="mt-1 text-sm text-[var(--ink-muted)]">{subtitle}</p>
           </div>
@@ -391,7 +397,7 @@ export function ControlRoom({
 
         <div className="line-focus-below">
           <div className="min-w-0 flex-1">
-            <UseCaseForm onSubmit={onSubmit} />
+            <UseCaseForm projects={projects} onSubmit={onSubmit} />
           </div>
         </div>
 

@@ -2,9 +2,9 @@
 
 The factory starts from a signed-in person on the web app. Human merge stays on GitHub. Kiln never merges.
 
-**Sign in → land on the control room → submit a use case → factory starts → the room shows the train before a PR exists → PR is linked when it opens → human merges by hand.**
+**Sign in → land on the control room → create a project and connect GitHub repos if needed → submit a use case on that project → factory starts → the room shows the train on that project's line before a PR exists → PR is linked when it opens → human merges by hand.**
 
-This slice is thin on purpose: one target repo, z.ai only, current kiln-agent tools. Sign in with GitHub when OAuth credentials are set. Local operator sign-in remains only for local development when those credentials are missing.
+This slice is thin on purpose: one repo per use case, z.ai only, current kiln-agent tools. A project can connect one or more GitHub repos. Sign in with GitHub when OAuth credentials are set. Local operator sign-in remains only for local development when those credentials are missing.
 
 ## What you need
 
@@ -36,7 +36,7 @@ npm install
 npm run dev -- -p 3470
 ```
 
-Open http://localhost:3470. If kiln-core has `GITHUB_OAUTH_CLIENT_ID` and `GITHUB_OAUTH_CLIENT_SECRET`, sign in with GitHub. If those are unset, local development still accepts a local operator name. After sign-in, the control room shows factory runs as trains before any pull request exists. If kiln-core is unreachable, the web app falls back to local name sign-in and a labelled mock control room until a public core URL is reachable.
+Open http://localhost:3470. If kiln-core has `GITHUB_OAUTH_CLIENT_ID` and `GITHUB_OAUTH_CLIENT_SECRET`, sign in with GitHub. If those are unset, local development still accepts a local operator name. After sign-in, the control room shows factory runs as trains before any pull request exists. Core seeds one default project named Factory from `GITHUB_REPOS`, so the current path keeps working. A signed-in person can open Project to create and name a project, then Git repos to connect GitHub repos that person can reach. If kiln-core is unreachable, the web app falls back to local name sign-in and a labelled mock control room until a public core URL is reachable.
 
 GitHub OAuth App settings for local development:
 
@@ -59,13 +59,13 @@ When a host exists, the public API shape is `https://api.<domain>/...` with call
 
 ## 2. Submit a use case
 
-On the control room, enter a request such as:
+On Project, create and name the project if the factory should build something other than the default Factory project. On Git repos, connect the GitHub repos the signed-in person can reach. Then on the control room, enter a request such as:
 
 > I want to build a user registration referencing an Uber-like app
 
 Acceptance examples are optional. If you leave them empty, the factory writes defaults so the builder can start.
 
-The web app posts `POST /use-cases` to kiln-core. Core records the use case, starts kiln-agent, and the control room shows the run as a train immediately.
+The web app posts `POST /use-cases` to kiln-core with the project and, when the project has more than one repo, the target repo. Core records the use case, starts kiln-agent on that repo, and the control room shows the run as a train on that project's line immediately.
 
 ## 3. Watch the run, then the pull request
 
@@ -78,7 +78,7 @@ kiln-agent:
 5. Commits, pushes, and opens a pull request
 6. Stops. It never merges.
 
-The control room shows those stages as a Factory line. Each run is a train on that line. The lane places the train at the station from the run and shows whether it is moving or held, with the hold reason when it is held. The selected train hangs from its station. When the pull request opens, the run links it. After reconcile, the pull request also appears as a work item. After CI passes, an AI reviewer examines the change. If CI fails or review asks for changes, core restarts the builder on the same branch with the failure notes, until the loop limit of 3. After that limit the train is held for a person.
+The control room shows those stages as a line for that project. Each run is a train on that line. The lane places the train at the station from the run and shows whether it is moving or held, with the hold reason when it is held. The selected train hangs from its station. When the pull request opens, the run links it. After reconcile, the pull request also appears as a work item. After CI passes, an AI reviewer examines the change. If CI fails or review asks for changes, core restarts the builder on the same branch with the failure notes, until the loop limit of 3. After that limit the train is held for a person.
 
 From a waiting train, the control room shows that the train is waiting on the human, with the original request, the evidence (CI result, AI reviewer verdict, and retry or loop-limit notes when those exist), and a link to the pull request. Open pull request opens the GitHub pull request. The control room also shows that pull request as a graph of commits, checks, and review, loaded from `GET /pull-requests/:owner/:repo/:number` on kiln-core. Merge stays on GitHub. Kiln never merges.
 
@@ -108,4 +108,4 @@ The older path still works: write a GitHub issue with acceptance examples, then 
 
 ## Still missing after this slice
 
-- Swimlane, state diagram, and MTR-style live stream
+- Kanban columns, if Line Map project lines are not accepted as the swimlane
