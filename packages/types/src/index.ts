@@ -227,6 +227,8 @@ export type UseCase = {
   acceptanceExamples: string[];
   requestedBy: string;
   repo: string;
+  /** Project this use case belongs to. Null only on rows created before projects existed. */
+  projectId: string | null;
   status: UseCaseStatus;
   stage: string;
   issueNumber: number | null;
@@ -272,6 +274,45 @@ export type CreateUseCaseRequest = {
   request: string;
   acceptanceExamples?: string[];
   repo?: string;
+  projectId?: string;
+};
+
+// ─── Projects and GitHub repos ───────────────────────────────────────────────
+
+/**
+ * The product people work on. One project is one line on the control room.
+ * Every signed-in person on this Kiln can see every project.
+ */
+export type Project = {
+  id: string;
+  name: string;
+  repos: string[];
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type CreateProjectRequest = {
+  name: string;
+};
+
+/** Attach an existing GitHub owner/name the signed-in person can reach. */
+export type ConnectProjectRepoRequest = {
+  repo: string;
+};
+
+/** A GitHub repository the signed-in person can reach. */
+export type GitHubRepoOption = {
+  fullName: string;
+  private: boolean;
+  description: string | null;
+};
+
+export type GitHubReposResponse = {
+  repos: GitHubRepoOption[];
+};
+
+export type ProjectsResponse = {
+  projects: Project[];
 };
 
 // ─── Control room ────────────────────────────────────────────────────────────
@@ -319,7 +360,7 @@ export type ControlTrain = {
   updatedAt: string;
 };
 
-/** One project is a line. Until projects exist, the factory is one line. */
+/** One project is a line. Each run on that project is a train. */
 export type ControlLine = {
   id: string;
   name: string;

@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { RunsResponse, SignInOptions, UseCase } from "@kiln/types";
+import type { Project, RunsResponse, SignInOptions, UseCase } from "@kiln/types";
 import { ControlRoom } from "../components/ControlRoom";
 import { SignIn } from "../components/SignIn";
 import { CORE_URL, probeCore, readError } from "../lib/core";
 import { createMockSession, isMockSession, mockRuns } from "../lib/mock";
+import { listProjects } from "../lib/setup";
 import { clearSession, readSession, writeSession, type StoredSession } from "../lib/session";
 
 function sessionFromBody(body: { token: string; session: { id: string; displayName: string; githubLogin: string | null } }): StoredSession {
@@ -25,6 +26,7 @@ export default function Home() {
   const [signInOptions, setSignInOptions] = useState<SignInOptions | null>(null);
   const [signInError, setSignInError] = useState<string | null>(null);
   const [mock, setMock] = useState(false);
+  const [projects, setProjects] = useState<Project[]>([]);
 
   useEffect(() => {
     let cancelled = false;
@@ -139,10 +141,16 @@ export default function Home() {
           if (!r.ok) throw new Error(await readError(r));
           return (await r.json()) as RunsResponse;
         })
-        .then((body) => {
+        .then(async (body) => {
           if (alive && body) {
             setRoom({ ...body, lines: body.lines ?? [] });
             setError(null);
+            try {
+              const nextProjects = await listProjects(session);
+              if (alive) setProjects(nextProjects);
+            } catch {
+              if (alive) setProjects([]);
+            }
           }
         })
         .catch((e) => {
@@ -195,12 +203,14 @@ export default function Home() {
       room={room}
       error={error}
       mock={mock || isMockSession(session)}
+      projects={projects}
       onSignOut={() => {
         clearSession();
         setSession(null);
         setRoom(null);
+        setProjects([]);
       }}
-      onSubmit={async ({ request, acceptanceExamples }) => {
+      onSubmit={async ({ request, acceptanceExamples, projectId, repo }) => {
         if (mock || isMockSession(session)) {
           throw new Error("Starting a factory run needs kiln-core. This room is showing mock trains.");
         }
@@ -210,7 +220,7 @@ export default function Home() {
             "content-type": "application/json",
             authorization: `Bearer ${session.token}`,
           },
-          body: JSON.stringify({ request, acceptanceExamples }),
+          body: JSON.stringify({ request, acceptanceExamples, projectId, repo }),
         });
         if (response.status === 401) {
           clearSession();
