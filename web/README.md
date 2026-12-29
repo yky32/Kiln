@@ -29,6 +29,7 @@ The factory slice walkthrough is in [docs/FACTORY.md](../docs/FACTORY.md).
 - GitHub sign-in, with a local operator fallback only for local development
 - When kiln-core is unreachable, local name sign-in and a labelled mock control room
 - After sign-in, land on the live control room (or the mock room while the backend is missing)
+- The signed-in header shows a profile avatar; clicking it opens a menu with logout
 - Project setup: a signed-in person can create a project and name it
 - Git repos setup: that project can connect GitHub repos the signed-in person can reach
 - Line focus: each project is a line, the lane shows each train’s station, motion, and hold reason from the run, and the selected train hangs from its station

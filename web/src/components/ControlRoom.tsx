@@ -150,7 +150,6 @@ export function ControlRoom({
   projects = [],
   joinedTrainId = null,
   onSubmit,
-  onSignOut,
 }: {
   session: StoredSession;
   room: RunsResponse | null;
@@ -159,7 +158,6 @@ export function ControlRoom({
   projects?: Project[];
   joinedTrainId?: string | null;
   onSubmit: (input: { request: string; acceptanceExamples: string[]; projectId?: string; repo?: string }) => Promise<void>;
-  onSignOut: () => void;
 }) {
   const lines = room?.lines ?? [];
   const trains = trainsOf(room);
@@ -246,7 +244,7 @@ export function ControlRoom({
     <div className="flex min-h-screen flex-col">
       <StationHeader
         eyebrow={mock ? "Mock control room" : "Live control room"}
-        trailing={`${session.displayName} · Control room`}
+        session={session}
         mock={mock}
       />
       <main className="line-focus-page">
@@ -276,10 +274,6 @@ export function ControlRoom({
               <span className="text-xs text-[var(--ink-muted)]">
                 {session.displayName}
                 {session.githubLogin ? ` · @${session.githubLogin}` : ""}
-                {" · "}
-                <button type="button" className="hover:text-[var(--route-blue)]" onClick={onSignOut}>
-                  Sign out
-                </button>
               </span>
             </div>
           </div>

@@ -74,7 +74,7 @@ export default function ProjectSetupPage() {
 
   return (
     <div className="flex min-h-screen flex-col">
-      <StationHeader eyebrow="Project setup" trailing={`${session.displayName} · Project`} mock={mock} />
+      <StationHeader eyebrow="Project setup" session={session} mock={mock} />
       <main className="line-focus-page">
         <SetupNav current="project" mock={mock} />
         <header className="mb-4">

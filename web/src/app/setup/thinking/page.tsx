@@ -147,7 +147,7 @@ export default function ThinkingSetupPage() {
 
   return (
     <div className="flex min-h-screen flex-col">
-      <StationHeader eyebrow="Thinking process" trailing={`${session.displayName} · Thinking`} mock={mock} />
+      <StationHeader eyebrow="Thinking process" session={session} mock={mock} />
       <main className="line-focus-page">
         <SetupNav current="thinking" mock={mock} />
         <header className="mb-4">
