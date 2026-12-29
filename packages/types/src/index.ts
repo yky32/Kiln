@@ -302,6 +302,10 @@ export type ControlTrain = {
   prNumber: number | null;
   workItemStatus: WorkItemStatus | null;
   error: string | null;
+  /** True after the AI reviewer recorded a verdict on this run. */
+  reviewerRan?: boolean;
+  reviewVerdict?: "approved" | "changes_requested" | null;
+  reviewSummary?: string | null;
   updatedAt: string;
 };
 

@@ -50,6 +50,9 @@ export function mockRuns(session: StoredSession): RunsResponse {
       prNumber: 5,
       workItemStatus: "review",
       error: null,
+      reviewerRan: true,
+      reviewVerdict: "approved",
+      reviewSummary: "The retry path matches the request and the tests cover a failed delivery.",
       updatedAt: now,
     }),
     train({
@@ -71,6 +74,9 @@ export function mockRuns(session: StoredSession): RunsResponse {
       prNumber: 19,
       workItemStatus: "ci",
       error: null,
+      reviewerRan: false,
+      reviewVerdict: null,
+      reviewSummary: null,
       updatedAt: now,
     }),
     train({
@@ -92,6 +98,9 @@ export function mockRuns(session: StoredSession): RunsResponse {
       prNumber: 3,
       workItemStatus: "ci",
       error: "CI checks failed on the latest head.",
+      reviewerRan: false,
+      reviewVerdict: null,
+      reviewSummary: null,
       updatedAt: now,
     }),
     train({
@@ -113,6 +122,9 @@ export function mockRuns(session: StoredSession): RunsResponse {
       prNumber: 17,
       workItemStatus: "green",
       error: null,
+      reviewerRan: true,
+      reviewVerdict: "approved",
+      reviewSummary: "The Line Map restyle matches the requested stations.",
       updatedAt: now,
     }),
   ];
@@ -142,7 +154,7 @@ export function mockPullRequestGraph(train: ControlTrain): PullRequestGraph | nu
       headSha: sha,
       author: "kiln-agent",
       checksState: failed ? "fail" : "pass",
-      reviewState: approved ? "approved" : train.holdReasons.includes("review_open") ? "none" : "none",
+      reviewState: train.reviewVerdict === "approved" || approved ? "approved" : train.reviewVerdict === "changes_requested" ? "changes_requested" : "none",
       updatedAt: train.updatedAt,
     },
     commits: [
@@ -174,12 +186,12 @@ export function mockPullRequestGraph(train: ControlTrain): PullRequestGraph | nu
         htmlUrl: train.prUrl,
       },
     ],
-    reviews: approved
+    reviews: train.reviewerRan
       ? [
           {
             id: 1,
-            reviewer: "reviewer",
-            state: "approved",
+            reviewer: "Kiln AI reviewer",
+            state: train.reviewVerdict === "changes_requested" ? "changes_requested" : "approved",
             submittedAt: train.updatedAt,
             htmlUrl: train.prUrl,
           },

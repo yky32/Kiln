@@ -25,6 +25,17 @@ function holdText(train: ControlTrain): string {
   return train.holdReasons.map((reason) => HOLD_LABEL[reason]).join(" · ");
 }
 
+function reviewText(train: ControlTrain): string | null {
+  if (train.reviewerRan) {
+    const verdict = train.reviewVerdict === "changes_requested" ? "requested changes" : train.reviewVerdict === "approved" ? "approved" : "ran";
+    return train.reviewSummary ? `AI reviewer ${verdict}: ${train.reviewSummary}` : `AI reviewer ${verdict}`;
+  }
+  if (train.prNumber != null && !train.reviewerRan && train.station === 2 && train.stage !== "testing") {
+    return train.stage === "reviewing" ? "AI reviewer is examining the change" : "Waiting for the AI reviewer";
+  }
+  return null;
+}
+
 function trainsOf(room: RunsResponse | null): ControlTrain[] {
   return room?.lines.flatMap((line) => line.trains) ?? [];
 }
@@ -170,7 +181,7 @@ export function ControlRoom({
             <div>
               <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Control room</h1>
               <p className="mt-1.5 text-sm text-[var(--ink-muted)]">
-                Every visible run is a train. Held trains wait on a check, a review, or a person. Open the GitHub pull request from a waiting train. The room shows that pull request as a graph of commits, checks, and review. Merge stays on GitHub.
+                Every visible run is a train. Held trains wait on a check, a review, or a person. After CI, an AI reviewer examines the change, and Review means that reviewer ran. Open the GitHub pull request from a waiting train. The room shows that pull request as a graph of commits, checks, and review. Merge stays on GitHub.
               </p>
             </div>
             <div className="panel flex items-center gap-2 px-3 py-2 text-xs">
@@ -208,6 +219,7 @@ export function ControlRoom({
                       <div className="text-sm font-semibold">{train.request}</div>
                       <div className="text-xs text-[var(--ink-muted)]">
                         {holdText(train)} · {FACTORY_STATIONS[train.station] ?? "Build"} · {train.repo}
+                        {reviewText(train) ? ` · ${reviewText(train)}` : ""}
                       </div>
                     </div>
                     {train.prUrl ? (
@@ -230,7 +242,13 @@ export function ControlRoom({
           </section>
 
           {(selected?.prNumber != null || graphLoading || graphError) && (
-            <PullRequestGraph graph={graph} error={graphError} loading={graphLoading} mock={mock} />
+            <PullRequestGraph
+              graph={graph}
+              error={graphError}
+              loading={graphLoading}
+              mock={mock}
+              reviewerNote={selected ? reviewText(selected) : null}
+            />
           )}
 
           {lines.map((line) => (
@@ -283,6 +301,7 @@ export function ControlRoom({
                               }
                             />
                           </div>
+                          {reviewText(train) && <div className="mt-2 text-xs text-[var(--ink-muted)]">{reviewText(train)}</div>}
                           {train.error && <div className="mt-2 text-xs text-[var(--route-red)]">{train.error}</div>}
                         </div>
                         {train.prUrl ? (

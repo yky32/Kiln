@@ -27,11 +27,13 @@ export function PullRequestGraph({
   error,
   loading,
   mock = false,
+  reviewerNote = null,
 }: {
   graph: PullRequestGraphBody | null;
   error: string | null;
   loading: boolean;
   mock?: boolean;
+  reviewerNote?: string | null;
 }) {
   if (loading && !graph) {
     return (
@@ -148,8 +150,11 @@ export function PullRequestGraph({
               {REVIEW_LABEL[reviewState]}
             </span>
           </div>
+          {reviewerNote && <p className="mb-3 text-sm text-[var(--ink-muted)]">{reviewerNote}</p>}
           {graph.reviews.length === 0 ? (
-            <p className="text-sm text-[var(--ink-muted)]">No reviews yet. A person reviews and merges on GitHub.</p>
+            <p className="text-sm text-[var(--ink-muted)]">
+              {reviewerNote ? "GitHub has no review yet. A person reviews and merges on GitHub." : "No reviews yet. A person reviews and merges on GitHub."}
+            </p>
           ) : (
             <ol className="pr-graph">
               {graph.reviews.map((review) => (
