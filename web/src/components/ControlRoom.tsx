@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import type { ControlLine, ControlTrain, HoldReason, Project, PullRequestGraph as PullRequestGraphBody, RunsResponse } from "@kiln/types";
+import type { ControlLine, ControlTrain, Project, PullRequestGraph as PullRequestGraphBody, RunsResponse } from "@kiln/types";
 import { FACTORY_STATIONS, StationHeader } from "./StationChrome";
 import { HumanReview } from "./HumanReview";
 import { PullRequestGraph } from "./PullRequestGraph";
@@ -11,27 +11,6 @@ import { UseCaseForm } from "./UseCaseForm";
 import { CORE_URL, readError } from "../lib/core";
 import { mockPullRequestGraph } from "../lib/mock";
 import type { StoredSession } from "../lib/session";
-
-const HOLD_LABEL: Record<HoldReason, string> = {
-  check_failed: "Check failed",
-  review_open: "Review open",
-  person_must_act: "Person must act",
-};
-
-function holdText(train: ControlTrain): string {
-  return train.holdReasons.map((reason) => HOLD_LABEL[reason]).join(" · ");
-}
-
-function loopText(train: ControlTrain): string | null {
-  if (train.loopCount == null && train.loopLimit == null) return null;
-  const count = train.loopCount ?? 0;
-  const limit = train.loopLimit ?? 3;
-  if (train.stage === "loop_limit" || (train.held && count >= limit && train.workItemStatus === "building")) {
-    return `Loop ${count} of ${limit} · a person must act`;
-  }
-  if (count > 0) return `Loop ${count} of ${limit}`;
-  return null;
-}
 
 function trainsOf(room: RunsResponse | null): ControlTrain[] {
   return room?.lines.flatMap((line) => line.trains) ?? [];
@@ -54,13 +33,11 @@ function defaultTrainId(trains: ControlTrain[]): string | null {
 
 function trainStateText(train: ControlTrain): string {
   if (train.status === "queued" || train.stage === "queued") return "Queued";
-  if (train.held) {
-    const reason = holdText(train);
-    return reason ? `Held · ${reason}` : "Held";
-  }
+  if (train.waitingOnYou) return "Waiting";
+  if (train.holdReasons.includes("check_failed")) return "Failed";
+  if (train.held) return "Held";
   if (train.motion === "arrived") return "Arrived";
-  const stage = train.stage.replace(/_/g, " ");
-  return stage ? `Moving · ${stage}` : "Moving";
+  return "Moving";
 }
 
 function trainTone(train: ControlTrain): "moving" | "held" | "failed" | "arrived" {
@@ -130,8 +107,8 @@ function LineRoute({
                   onClick={() => onSelect(train.id)}
                   title={train.request}
                 >
+                  <span className="line-train-name">{train.request}</span>
                   <span className="line-train-state">{trainStateText(train)}</span>
-                  {train.waitingOnYou ? <span className="line-train-wait">Waiting on you</span> : null}
                 </button>
               ))}
             </div>
@@ -237,13 +214,10 @@ export function ControlRoom({
     setSelectedId(train.id);
   }
 
-  const selectedLine = selected ? lines.find((line) => line.trains.some((train) => train.id === selected.id)) : null;
-  const lineLabel = lines.length > 1 ? (selectedLine?.name ?? `${lines.length} projects`) : (lines[0]?.name ?? "Factory");
-
   return (
     <div className="flex min-h-screen flex-col">
       <StationHeader
-        eyebrow={mock ? "Mock control room" : "Live control room"}
+        eyebrow={mock ? "Mock" : "Live"}
         session={session}
         mock={mock}
       />
@@ -251,25 +225,13 @@ export function ControlRoom({
         <SetupNav current="room" />
         <header className="page-head line-focus-top">
           <div className="page-head-copy">
-            <div className="panel-label">Line · {lineLabel}</div>
             <h1 className="page-title">Control room</h1>
           </div>
-          <div className="room-summary">
-            <div className="line-focus-counts">
-              <span>Trains <b>{trains.length}</b></span>
-              <span className="text-[var(--route-blue)]">Moving <b>{moving.length}</b></span>
-              <span className="text-[var(--route-gold)]">Held <b>{held.length}</b></span>
-              <span className="text-[var(--route-red)]">Waiting on you <b>{waiting.length}</b></span>
-            </div>
-            <div className="room-status">
-              {mock ? null : (
-                <span className={`station-chip ${room?.live ? "chip-green" : "chip-gold"}`}>{room ? "Live" : "Loading"}</span>
-              )}
-              <span className={`station-chip ${!mock && room?.live ? "chip-green" : "chip-gold"}`}>
-                {!mock && room?.live ? "GitHub" : "GitHub off"}
-              </span>
-              {waiting.length > 0 ? <span className="station-chip chip-red">Waiting on you</span> : null}
-            </div>
+          <div className="line-focus-counts">
+            <span>Trains <b>{trains.length}</b></span>
+            <span className="text-[var(--route-blue)]">Moving <b>{moving.length}</b></span>
+            <span className="text-[var(--route-gold)]">Held <b>{held.length}</b></span>
+            <span className="text-[var(--route-red)]">Waiting <b>{waiting.length}</b></span>
           </div>
         </header>
 
@@ -284,13 +246,7 @@ export function ControlRoom({
           return (
             <section key={line.id} className="line-map mb-4">
               <div className="line-map-head">
-                <div>
-                  <div className="panel-label">Route</div>
-                  <h2 className="line-map-title">{line.name} · Request to Merge</h2>
-                </div>
-                <div className="line-map-count">
-                  {line.trains.length} train{line.trains.length === 1 ? "" : "s"} on this line
-                </div>
+                <h2 className="line-map-title">{line.name}</h2>
               </div>
 
               {line.trains.length === 0 ? (
@@ -315,41 +271,12 @@ export function ControlRoom({
                       >
                         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                           <div className="min-w-0">
-                            <div className="panel-label">
-                              Selected train · {selectedOnLine.status === "queued" || selectedOnLine.stage === "queued" ? "queued" : selectedOnLine.held ? "held" : selectedOnLine.motion} at {FACTORY_STATIONS[selectedOnLine.station] ?? "Build"}
-                            </div>
-                            <h3 className="mt-1 text-xl font-semibold tracking-tight">{selectedOnLine.request}</h3>
+                            <h3 className="text-xl font-semibold tracking-tight">{selectedOnLine.request}</h3>
                             <p className="mt-1 text-sm text-[var(--ink-muted)]">
-                              {selectedOnLine.requestedBy}
-                              {selectedOnLine.mine ? " · yours" : ""}
+                              {trainStateText(selectedOnLine)}
+                              {` · ${FACTORY_STATIONS[selectedOnLine.station] ?? "Build"}`}
                               {` · ${selectedOnLine.repo}`}
                             </p>
-                            <div className="ticket-chips">
-                              {selectedOnLine.status === "queued" || selectedOnLine.stage === "queued" ? (
-                                <span className="station-chip chip-green">Queued</span>
-                              ) : null}
-                              {selectedOnLine.waitingOnYou ? <span className="station-chip chip-red">Waiting on you</span> : null}
-                              {selectedOnLine.holdReasons.map((reason) => (
-                                <span
-                                  key={reason}
-                                  className={`station-chip ${reason === "check_failed" ? "chip-red" : "chip-gold"}`}
-                                >
-                                  {HOLD_LABEL[reason]}
-                                </span>
-                              ))}
-                              {loopText(selectedOnLine) ? <span className="station-chip chip-gold">{loopText(selectedOnLine)}</span> : null}
-                              {selectedOnLine.thinkingPlaybook ? (
-                                <span className="station-chip chip-blue">{selectedOnLine.thinkingPlaybook}</span>
-                              ) : null}
-                              {selectedOnLine.thinkingStep ? (
-                                <span className="station-chip chip-navy">{selectedOnLine.thinkingStep.replace(/_/g, " ")}</span>
-                              ) : null}
-                              {selectedOnLine.ciStatus ? (
-                                <span className={`station-chip ${selectedOnLine.ciStatus === "pass" ? "chip-green" : selectedOnLine.ciStatus === "fail" ? "chip-red" : "chip-gold"}`}>
-                                  CI {selectedOnLine.ciStatus}
-                                </span>
-                              ) : null}
-                            </div>
                           </div>
                           {selectedOnLine.prUrl ? (
                             <a
@@ -361,9 +288,7 @@ export function ControlRoom({
                             >
                               Open pull request
                             </a>
-                          ) : (
-                            <span className="station-chip chip-gold shrink-0">PR pending</span>
-                          )}
+                          ) : null}
                         </div>
 
                         {selectedOnLine.waitingOnYou ? (

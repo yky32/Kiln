@@ -84,15 +84,11 @@ export default function GitReposSetupPage() {
 
   return (
     <div className="flex min-h-screen flex-col">
-      <StationHeader eyebrow="Git repos setup" session={session} mock={mock} />
+      <StationHeader eyebrow={mock ? "Mock" : "Setup"} session={session} mock={mock} />
       <main className="line-focus-page">
         <SetupNav current="repos" />
         <header className="page-head">
-          <div className="panel-label">Setup · Git repos</div>
           <h1 className="page-title">Git repos</h1>
-          <p className="page-lead">
-            Connect GitHub repos this signed-in person can reach. A project can hold one or more repos.
-          </p>
         </header>
 
         {mock && (
@@ -105,21 +101,8 @@ export default function GitReposSetupPage() {
 
         {mock ? (
           <section className="panel setup-panel">
-            <div className="panel-label">GitHub</div>
-            <h2 className="mt-1 text-xl font-semibold tracking-tight">GitHub is not connected</h2>
-            <div className="ticket-chips">
-              <span className="station-chip chip-gold">GitHub off</span>
-            </div>
-            <button
-              type="button"
-              className="btn-navy mt-4 px-4 py-2.5 text-sm"
-              onClick={() => {
-                document.getElementById("connect-core")?.scrollIntoView({ behavior: "smooth", block: "center" });
-                document.querySelector<HTMLButtonElement>("#connect-core button")?.click();
-              }}
-            >
-              Connect GitHub
-            </button>
+            <div className="panel-label">GitHub repos</div>
+            <p className="mt-2 text-sm text-[var(--ink-muted)]">No GitHub repos yet.</p>
           </section>
         ) : (
           <>
@@ -152,16 +135,9 @@ export default function GitReposSetupPage() {
             <section className="panel setup-panel">
               <div className="panel-label">GitHub repos you can reach</div>
               {!githubConnected && repos.length === 0 ? (
-                <>
-                  <h2 className="mt-1 text-xl font-semibold tracking-tight">GitHub is not connected</h2>
-                  <p className="mt-2 text-sm text-[var(--ink-muted)]">
-                    Sign in with GitHub so Kiln can list the repos this person can reach, then connect them to a project.
-                  </p>
-                </>
+                <p className="mt-2 text-sm text-[var(--ink-muted)]">Sign in with GitHub to list repos.</p>
               ) : repos.length === 0 ? (
-                <p className="mt-3 text-sm text-[var(--ink-muted)]">
-                  No reachable GitHub repos yet. Sign in with GitHub, or make sure kiln-core can list repos.
-                </p>
+                <p className="mt-2 text-sm text-[var(--ink-muted)]">No GitHub repos yet.</p>
               ) : (
                 <ul className="mt-3 space-y-3">
                   {repos.map((repo) => {

@@ -32,9 +32,9 @@ The factory slice walkthrough is in [docs/FACTORY.md](../docs/FACTORY.md).
 - The signed-in header shows a profile avatar; clicking it opens a menu with logout
 - Project setup: a signed-in person can create a project and name it
 - Git repos setup: that project can connect GitHub repos the signed-in person can reach
-- Line focus: each project is a line, the lane shows each train’s station, motion, and hold reason from the run, and the selected train hangs from its station
+- Line focus: each project is a line, the lane shows one status per train, and the selected train hangs from its station
 - Every visible run is a train on its project's line. Until a person creates another project, the seeded Factory project keeps the current single-factory path
 - Held trains: check failed, review open, or a person must act
-- Runs waiting on the signed-in person are highlighted, with the original request, CI result, AI reviewer verdict, retry notes when they exist, and a link to the GitHub pull request
+- Runs waiting on the signed-in person are highlighted, with the original request, the evidence, and Open pull request
 - Submit a use case and start the factory
 - Human merge stays on GitHub. Kiln never merges.

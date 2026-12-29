@@ -2,24 +2,18 @@
 
 import type { CheckVerdict, PullRequestGraph as PullRequestGraphBody } from "@kiln/types";
 
-const CHECK_CHIP: Record<CheckVerdict, string> = {
-  pass: "station-chip chip-green",
-  fail: "station-chip chip-red",
-  pending: "station-chip chip-gold",
-  none: "station-chip chip-blue",
+const CHECK_TONE: Record<CheckVerdict, string> = {
+  pass: "text-[var(--route-green)]",
+  fail: "text-[var(--route-red)]",
+  pending: "text-[var(--route-gold)]",
+  none: "text-[var(--route-blue)]",
 };
 
-const REVIEW_LABEL: Record<PullRequestGraphBody["pullRequest"]["reviewState"], string> = {
-  approved: "approved",
-  changes_requested: "changes requested",
-  none: "no review yet",
-};
-
-function reviewChip(state: PullRequestGraphBody["reviews"][number]["state"]): string {
-  if (state === "approved") return "station-chip chip-green";
-  if (state === "changes_requested") return "station-chip chip-red";
-  if (state === "commented") return "station-chip chip-blue";
-  return "station-chip chip-gold";
+function reviewTone(state: PullRequestGraphBody["reviews"][number]["state"]): string {
+  if (state === "approved") return "text-[var(--route-green)]";
+  if (state === "changes_requested") return "text-[var(--route-red)]";
+  if (state === "commented") return "text-[var(--route-blue)]";
+  return "text-[var(--route-gold)]";
 }
 
 export function PullRequestGraph({
@@ -54,29 +48,19 @@ export function PullRequestGraph({
   if (!graph) return null;
 
   const pr = graph.pullRequest;
-  const reviewState = pr.reviewState;
 
   return (
     <section className={`panel setup-panel ${mock ? "mock-banner" : ""}`} aria-label="Pull request graph">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="panel-label">{mock ? "Mock pull request graph" : "Pull request graph"}</div>
-            {mock ? <span className="station-chip chip-gold">Mock</span> : <span className="station-chip chip-green">Live</span>}
-          </div>
+          <div className="panel-label">Pull request</div>
           <h2 className="mt-1 text-xl font-semibold tracking-tight">
             {pr.repo}#{pr.number}
           </h2>
-          <p className="mt-1 text-sm">{pr.title}</p>
           <p className="mt-1 text-xs text-[var(--ink-muted)]">
-            {pr.author} · {pr.branch} · {pr.state}
+            {pr.branch} · {pr.state}
             {pr.merged ? " · merged" : ""}
           </p>
-        </div>
-        <div className="flex shrink-0 flex-col items-stretch gap-2 sm:items-end">
-          <a href={pr.htmlUrl} target="_blank" rel="noreferrer" className="btn-navy px-3 py-1.5 text-center text-xs">
-            Open pull request
-          </a>
         </div>
       </div>
 
@@ -106,10 +90,7 @@ export function PullRequestGraph({
         </div>
 
         <div>
-          <div className="mb-3 flex items-center justify-between gap-2">
-            <div className="panel-label">Checks</div>
-            <span className={CHECK_CHIP[pr.checksState]}>{pr.checksState}</span>
-          </div>
+          <div className="panel-label mb-3">Checks</div>
           {graph.checks.length === 0 ? (
             <p className="text-sm text-[var(--ink-muted)]">No checks on the head commit.</p>
           ) : (
@@ -128,7 +109,7 @@ export function PullRequestGraph({
                       <div className="text-sm font-semibold">{check.name}</div>
                     )}
                     <div className="mt-1">
-                      <span className={CHECK_CHIP[check.state]}>{check.conclusion ?? check.status}</span>
+                      <span className={`text-xs font-semibold ${CHECK_TONE[check.state]}`}>{check.conclusion ?? check.status}</span>
                     </div>
                   </div>
                 </li>
@@ -138,12 +119,7 @@ export function PullRequestGraph({
         </div>
 
         <div>
-          <div className="mb-3 flex items-center justify-between gap-2">
-            <div className="panel-label">Review</div>
-            <span className={reviewState === "approved" ? "station-chip chip-green" : reviewState === "changes_requested" ? "station-chip chip-red" : "station-chip chip-gold"}>
-              {REVIEW_LABEL[reviewState]}
-            </span>
-          </div>
+          <div className="panel-label mb-3">Review</div>
           {graph.reviews.length === 0 ? (
             <p className="text-sm text-[var(--ink-muted)]">No reviews yet</p>
           ) : (
@@ -156,7 +132,7 @@ export function PullRequestGraph({
                   <div className="min-w-0">
                     <div className="text-sm font-semibold">{review.reviewer}</div>
                     <div className="mt-1">
-                      <span className={reviewChip(review.state)}>{review.state.replace(/_/g, " ")}</span>
+                      <span className={`text-xs font-semibold ${reviewTone(review.state)}`}>{review.state.replace(/_/g, " ")}</span>
                     </div>
                   </div>
                 </li>

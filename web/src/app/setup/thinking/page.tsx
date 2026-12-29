@@ -14,7 +14,7 @@ import {
   REASONING_BUDGETS,
   THINKING_PLAYBOOKS,
 } from "../../../lib/thinking";
-import { MockConnectNotice, MockDisabledNote } from "../../../components/MockConnectNotice";
+import { MockConnectNotice } from "../../../components/MockConnectNotice";
 import { SetupNav } from "../../../components/SetupNav";
 import { StationHeader } from "../../../components/StationChrome";
 import { bootSetup, getThinkingProcess, listProjects, updateThinkingProcess } from "../../../lib/setup";
@@ -147,25 +147,21 @@ export default function ThinkingSetupPage() {
 
   return (
     <div className="flex min-h-screen flex-col">
-      <StationHeader eyebrow="Thinking process" session={session} mock={mock} />
+      <StationHeader eyebrow={mock ? "Mock" : "Setup"} session={session} mock={mock} />
       <main className="line-focus-page">
         <SetupNav current="thinking" />
         <header className="page-head">
-          <div className="panel-label">Setup · Thinking</div>
-          <h1 className="page-title">Thinking process</h1>
+          <h1 className="page-title">Thinking</h1>
         </header>
 
         {mock && (
           <MockConnectNotice />
         )}
-        {mock && (
-          <MockDisabledNote>Thinking works after core is connected.</MockDisabledNote>
-        )}
 
         <form onSubmit={submit} className="panel setup-panel thinking-form mb-4">
           <div className="panel-label">Project</div>
           {projects.length === 0 ? (
-            <p className="mt-2 text-sm text-[var(--ink-muted)]">Create a project first. One project is one line, and each line has its own thinking process.</p>
+            <p className="mt-2 text-sm text-[var(--ink-muted)]">Create a project first.</p>
           ) : (
             <label className="mt-2 block" htmlFor="thinking-project">
               <select
@@ -251,7 +247,7 @@ export default function ThinkingSetupPage() {
                 setProcess((current) => ({ ...current, neverBlockOnHuman: event.target.checked }));
               }}
             />
-            <span>Decide reversible choices and keep going. A person is asked only when a decision cannot be undone, or when product direction is missing.</span>
+            <span>Decide reversible choices</span>
           </label>
 
           <label className="thinking-check">
@@ -264,7 +260,7 @@ export default function ThinkingSetupPage() {
                 setProcess((current) => ({ ...current, proveItWorks: event.target.checked }));
               }}
             />
-            <span>Prove the change on the real artifact before opening the pull request. A compile or a self-report is not proof.</span>
+            <span>Prove it works</span>
           </label>
 
           <label className="field-label" htmlFor="owner-notes">
@@ -278,7 +274,7 @@ export default function ThinkingSetupPage() {
               setSaved(false);
               setProcess((current) => ({ ...current, ownerNotes: event.target.value }));
             }}
-            placeholder="Working conventions this factory should follow"
+            placeholder="Owner notes"
             disabled={mock || busy || !selected}
           />
 

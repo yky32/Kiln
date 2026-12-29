@@ -162,11 +162,8 @@ export function UseCaseForm({
         onChange={(event) => setExamples(event.target.value)}
         rows={3}
         className="field"
-        placeholder="Optional. One example per line. The factory fills defaults if this is empty."
+        placeholder="Optional. One example per line."
       />
-      {!request.trim() && !success && (
-        <p className="mt-3 text-sm text-[var(--ink-muted)]">Enter a use case to submit.</p>
-      )}
       {error && <p className="mt-3 text-sm text-[var(--route-red)]">{error}</p>}
       {success && (
         <p className="use-case-feedback" role="status">

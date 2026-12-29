@@ -2,7 +2,7 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import type { Project } from "@kiln/types";
-import { MockConnectNotice, MockDisabledNote } from "../../../components/MockConnectNotice";
+import { MockConnectNotice } from "../../../components/MockConnectNotice";
 import { SetupNav } from "../../../components/SetupNav";
 import { StationHeader } from "../../../components/StationChrome";
 import { bootSetup, createProject, listProjects } from "../../../lib/setup";
@@ -74,22 +74,15 @@ export default function ProjectSetupPage() {
 
   return (
     <div className="flex min-h-screen flex-col">
-      <StationHeader eyebrow="Project setup" session={session} mock={mock} />
+      <StationHeader eyebrow={mock ? "Mock" : "Setup"} session={session} mock={mock} />
       <main className="line-focus-page">
         <SetupNav current="project" />
         <header className="page-head">
-          <div className="panel-label">Setup · Project</div>
           <h1 className="page-title">Project</h1>
-          <p className="page-lead">
-            Name the project this factory will build. One project is one line on the control room.
-          </p>
         </header>
 
         {mock && (
           <MockConnectNotice />
-        )}
-        {mock && (
-          <MockDisabledNote>Project setup works after core is connected.</MockDisabledNote>
         )}
 
         <form onSubmit={submit} className="panel setup-panel mb-4">

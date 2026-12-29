@@ -373,10 +373,10 @@ body {
 
 .mock-status {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
-  gap: 0.5rem 0.7rem;
-  padding: 0.55rem 0.8rem;
+  gap: 0.55rem;
+  padding: 0.45rem 0.7rem;
   border: 2px solid var(--route-gold);
   border-radius: 4px;
   background: #fffbeb;
@@ -506,7 +506,7 @@ body {
 }
 
 .page-title {
-  margin-top: 0.2rem;
+  margin-top: 0;
   font-size: 1.75rem;
   font-weight: 650;
   letter-spacing: -0.03em;
@@ -728,11 +728,24 @@ body {
   color: var(--navy);
 }
 
+.line-train-name {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  max-width: 100%;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+}
+
 .line-train-state {
   font-size: 10px;
   font-weight: 600;
   line-height: 1.3;
   text-align: center;
+  color: var(--ink-muted);
 }
 
 .line-train-wait {
@@ -882,7 +895,7 @@ body {
   }
 
   .line-packet {
-    grid-template-columns: 1.35fr 0.85fr 1fr 0.9fr;
+    grid-template-columns: 1.35fr 0.75fr 1fr;
   }
 
   .line-packet > div {
@@ -927,12 +940,16 @@ body {
 
   .line-train-flag {
     max-width: none;
-    padding: 0.22rem 0.18rem;
+    padding: 0.28rem 0.18rem;
+  }
+
+  .line-train-name {
+    display: none;
   }
 
   .line-train-state,
   .line-train-wait {
-    font-size: 10px;
+    font-size: 11px;
   }
 
   .page-title {

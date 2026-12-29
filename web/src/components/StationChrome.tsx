@@ -19,7 +19,6 @@ export function StationHeader({
           <div className="station-brand">
             <span className="station-mark">Kiln</span>
             <span className="station-eyebrow">{eyebrow}</span>
-            {mock ? <span className="station-chip chip-gold">Mock</span> : null}
           </div>
           {session ? (
             <ProfileMenu session={session} />
