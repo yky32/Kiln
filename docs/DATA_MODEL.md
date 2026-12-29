@@ -311,7 +311,7 @@ type ThinkingProcess = {
 
 ## Control room
 
-Derived on `GET /runs`. Not stored. One project is a line. Each use case or unlinked pull request on that project's repos is a train.
+Derived on `GET /runs`. Not stored. Home, Inbox, and Jobs read this board. One project is a line. Each use case or unlinked pull request on that project's repos is a train.
 
 ```ts
 type HoldReason = 'check_failed' | 'review_open' | 'person_must_act'
@@ -356,6 +356,15 @@ type ControlTrain = {
   thinkingStep?: string | null
   /** Latest thinking-process note from the run. */
   thinkingNote?: string | null
+  /**
+   * A mid-run question. Present only when a decision cannot be undone,
+   * or when the request is unclear. The train holds until a person answers.
+   */
+  humanQuestion?: {
+    prompt: string
+    reason: 'irreversible' | 'unclear'
+    options: string[]
+  } | null
   updatedAt: string
 }
 
@@ -371,11 +380,11 @@ type RunsResponse = {
 }
 ```
 
-A train is held when a check failed, a review is open, or a person must act. `waiting_human` is a person-must-act hold. After CI, a factory train stays at CI until the AI reviewer records a verdict. Review then means that reviewer ran. If CI fails or review asks for changes, the factory restarts the builder on the same branch until the loop limit. After that limit the train is held for a person. `waitingOnYou` is true when that held train was requested by the signed-in person. A waiting train shows the title, one status, the original request, CI result, AI reviewer verdict, and Open pull request. Merge stays on GitHub. Kiln never merges.
+A train is held when a check failed, a review is open, or a person must act. `waiting_human` is a person-must-act hold. After CI, a factory train stays at CI until the AI reviewer records a verdict. Review then means that reviewer ran. If CI fails or review asks for changes, the factory restarts the builder on the same branch until the loop limit. After that limit the train is held for a person. `waitingOnYou` is true when that held train was requested by the signed-in person. A waiting train shows the title, one status, the ask, the next action, the original request, CI result, AI reviewer verdict, and Open pull request. `humanQuestion` is present only when the agent stopped because a decision cannot be undone, or because the request is unclear. Merge stays on GitHub. Kiln never merges.
 
 ## Pull request graph
 
-Derived on `GET /pull-requests/:owner/:repo/:number`. Not stored. Nested collections are `GET .../commits`, `GET .../checks`, and `GET .../reviews`. The control room opens the GitHub pull request; merge stays on GitHub. Kiln never merges.
+Derived on `GET /pull-requests/:owner/:repo/:number`. Not stored. Nested collections are `GET .../commits`, `GET .../checks`, and `GET .../reviews`. The job drawer opens the GitHub pull request; merge stays on GitHub. Kiln never merges.
 
 ```ts
 type CheckVerdict = 'pass' | 'fail' | 'pending' | 'none'

@@ -411,7 +411,87 @@ export type ControlTrain = {
   thinkingStep?: string | null;
   /** Latest thinking-process note from the run. */
   thinkingNote?: string | null;
+  /**
+   * A mid-run question. Present only when a decision cannot be undone,
+   * or when the request is unclear. The train holds until a person answers.
+   */
+  humanQuestion?: HumanQuestion | null;
   updatedAt: string;
+};
+
+/** Why the agent stopped to ask a person. */
+export type HumanQuestionReason = "irreversible" | "unclear";
+
+export type HumanQuestion = {
+  prompt: string;
+  reason: HumanQuestionReason;
+  options: string[];
+};
+
+/** Timeline, evidence, and history for one train. Derived. Not stored. */
+export type TrainDrawer = {
+  trainId: string;
+  timeline: TrainTimelineEntry[];
+  evidence: TrainEvidenceEntry[];
+  history: TrainHistoryEntry[];
+};
+
+export type TrainTimelineEntry = {
+  id: string;
+  station: string;
+  note: string;
+  at: string;
+};
+
+export type TrainEvidenceEntry = {
+  id: string;
+  label: string;
+  value: string;
+};
+
+export type TrainHistoryEntry = {
+  id: string;
+  actor: string;
+  note: string;
+  at: string;
+};
+
+export type TrainAnswerRequest = {
+  answer: string;
+};
+
+export type TrainSteerRequest = {
+  note?: string;
+  interrupt?: boolean;
+};
+
+/** Recipe or setup state for a connected GitHub repo. */
+export type RepoSetupState = {
+  repo: string;
+  recipe: "ready" | "missing" | "unknown";
+  setup: string;
+  policy: string;
+};
+
+export type SpendLine = {
+  name: string;
+  amount: string;
+  runs: number;
+};
+
+/** Cost and reachability for the factory. Derived. */
+export type FactoryHealth = {
+  mock: boolean;
+  spend: {
+    total: string;
+    note: string;
+    lines: SpendLine[];
+  };
+  checks: Array<{
+    name: "kiln-core" | "agent" | "github";
+    ok: boolean;
+    detail: string;
+  }>;
 };
 
 /** One project is a line. Each run on that project is a train. */

@@ -3,13 +3,17 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import type { Project } from "@kiln/types";
 
+const SUGGESTS = ["Fix a bug", "Add tests", "Build a feature", "Upgrade a dependency"];
+
 export function UseCaseForm({
   projects = [],
   mock = false,
+  variant = "queue",
   onSubmit,
 }: {
   projects?: Project[];
   mock?: boolean;
+  variant?: "queue" | "composer";
   onSubmit: (input: {
     request: string;
     acceptanceExamples: string[];
@@ -32,6 +36,8 @@ export function UseCaseForm({
     [projects, projectId],
   );
 
+  const repos = selected?.repos ?? [];
+
   const canSubmit = Boolean(request.trim()) && !busy;
 
   useEffect(() => {
@@ -42,12 +48,12 @@ export function UseCaseForm({
   }, [projects, projectId]);
 
   useEffect(() => {
-    const repos = selected?.repos ?? [];
-    if (!repos.length) {
+    const next = selected?.repos ?? [];
+    if (!next.length) {
       setRepo("");
       return;
     }
-    if (!repos.includes(repo)) setRepo(repos[0]!);
+    if (!next.includes(repo)) setRepo(next[0]!);
   }, [selected, repo]);
 
   useEffect(() => {
@@ -60,7 +66,7 @@ export function UseCaseForm({
     event.preventDefault();
     const text = request.trim();
     if (!text) {
-      setError("Describe the use case.");
+      setError("Describe the change.");
       setSuccess(null);
       return;
     }
@@ -97,6 +103,94 @@ export function UseCaseForm({
     } finally {
       setBusy(false);
     }
+  }
+
+  function chooseRepo(nextRepo: string, nextProjectId: string) {
+    setProjectId(nextProjectId);
+    setRepo(nextRepo);
+  }
+
+  if (variant === "composer") {
+    return (
+      <>
+        <form onSubmit={submit} className={`composer${queued ? " is-queued" : ""}`}>
+          <label className="sr-only" htmlFor="use-case-request">
+            Use case
+          </label>
+          <textarea
+            id="use-case-request"
+            value={request}
+            onChange={(event) => {
+              setRequest(event.target.value);
+              if (success) setSuccess(null);
+            }}
+            placeholder="Describe a change, and an agent turns it into a PR."
+            required
+          />
+          <div className="composer-row">
+            {projects.length > 0 ? (
+              <select
+                id="use-case-project"
+                className="composer-chip"
+                value={selected?.id ?? ""}
+                onChange={(event) => setProjectId(event.target.value)}
+                aria-label="Project"
+              >
+                {projects.map((project) => (
+                  <option key={project.id} value={project.id}>
+                    {project.name}
+                  </option>
+                ))}
+              </select>
+            ) : null}
+            {repos.map((item) => (
+              <button
+                key={item}
+                type="button"
+                className={`composer-chip${repo === item ? " is-on" : ""}`}
+                onClick={() => chooseRepo(item, selected?.id ?? projectId)}
+              >
+                {item}
+              </button>
+            ))}
+            <button type="submit" disabled={!canSubmit} className="composer-send" aria-label={mock ? "Queue use case" : "Start factory"}>
+              {busy ? "…" : "↑"}
+            </button>
+          </div>
+          <button
+            type="button"
+            className="quiet-examples-toggle mt-2 text-xs text-[var(--ink-muted)]"
+            onClick={() => setShowExamples((current) => !current)}
+            aria-expanded={showExamples}
+          >
+            {showExamples ? "Hide acceptance examples" : "Acceptance examples (optional)"}
+          </button>
+          {showExamples ? (
+            <textarea
+              id="use-case-examples"
+              value={examples}
+              onChange={(event) => setExamples(event.target.value)}
+              rows={3}
+              className="quiet-field mt-2"
+              placeholder="Optional. One example per line."
+            />
+          ) : null}
+          {error && <p className="mt-3 text-sm text-[var(--route-red)]">{error}</p>}
+          {success && (
+            <p className="use-case-feedback" role="status">
+              {success}
+            </p>
+          )}
+        </form>
+        <div className="composer-suggest">
+          {SUGGESTS.map((item) => (
+            <button key={item} type="button" className="composer-chip" onClick={() => setRequest(item)}>
+              {item}
+            </button>
+          ))}
+        </div>
+      </>
+    );
   }
 
   return (
@@ -159,29 +253,6 @@ export function UseCaseForm({
           {busy ? "Starting factory…" : mock ? "Queue use case" : "Start factory"}
         </button>
       </div>
-      <button
-        type="button"
-        className="quiet-examples-toggle"
-        onClick={() => setShowExamples((current) => !current)}
-        aria-expanded={showExamples}
-      >
-        {showExamples ? "Hide acceptance examples" : "Acceptance examples (optional)"}
-      </button>
-      {showExamples ? (
-        <>
-          <label className="sr-only" htmlFor="use-case-examples">
-            Acceptance examples
-          </label>
-          <textarea
-            id="use-case-examples"
-            value={examples}
-            onChange={(event) => setExamples(event.target.value)}
-            rows={3}
-            className="quiet-field quiet-examples"
-            placeholder="Optional. One example per line."
-          />
-        </>
-      ) : null}
       {error && <p className="mt-3 text-sm text-[var(--route-red)]">{error}</p>}
       {success && (
         <p className="use-case-feedback" role="status">

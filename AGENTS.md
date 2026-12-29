@@ -13,17 +13,18 @@ The agent runtime is an **owned Harness SDK** (see `docs/SDK.md`) so model choic
 ## Current Status
 
 - v0 complete: dashboard with real factory metrics (mock data, labelled as mock)
-- Design system locked: **Line Map**
+- Design system locked: **Marshal Factory look**
 - Docs reviewed and consistent
 - **Focus: v1 control surface + Harness SDK foundation**
 
 ## Design System (locked)
 
-**Line Map**
+**Marshal Factory look**
 
-- Paper base, navy station-board chrome
-- White panels, 2px navy rules, circular stations, thick route bars
-- Route red, blue, green, and gold; Outfit type
+- Dark shell, left nav
+- Inbox, Jobs board, job drawer, home composer
+- Spend, Health, Repositories
+- Inter type
 - See `docs/DESIGN.md` and `web/src/app/globals.css`
 - Do not change the design system without updating `docs/DESIGN.md`
 
@@ -32,7 +33,7 @@ The agent runtime is an **owned Harness SDK** (see `docs/SDK.md`) so model choic
 | Layer | Choice | Notes |
 |-------|--------|-------|
 | Frontend | Next.js (App Router) + TypeScript | Primary UI, lives in `web/` |
-| Styling | Tailwind CSS + Line Map | See DESIGN.md |
+| Styling | Tailwind CSS + Marshal Factory look | See DESIGN.md |
 | Core | Bun/Hono or Node | Loop Engine, Git Connector |
 | Agent Runtime | Kiln Harness SDK (owned) | Orchestrator, playbooks, model-agnostic routing, permissions, confidence, reporter |
 | Database | SQLite → PostgreSQL | Later |
@@ -67,7 +68,7 @@ The agent runtime is an **owned Harness SDK** (see `docs/SDK.md`) so model choic
 - Small, focused components
 - Meaningful commit messages
 - Feature branches
-- Keep Line Map tokens consistent
+- Keep the dark Marshal tokens consistent
 
 ## HTTP API
 

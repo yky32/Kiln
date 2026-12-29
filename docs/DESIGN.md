@@ -1,40 +1,39 @@
 # Design System
 
-**Chosen style:** Line Map
+**Chosen style:** Marshal Factory look
 
 ## Principles
 
-- Paper base (`#f4f1ea`)
-- Navy station-board chrome (`#102033`)
-- Route red, blue, green, and gold for progress and status
-- Outfit as the only typeface
-- White panels with 2px navy rules
-- Circular stations and thick route bars
-- High contrast navy text on paper
+- Dark shell (`#0b0b0c`)
+- Left nav with Work, Insight, and Configure
+- Dark panels, 1px rules, Inter type
+- Blue primary actions
+- Inbox, Jobs board, job drawer, home composer, Spend, Health, and Repositories
 
 ## Tokens
 
 ```css
---paper: #f4f1ea;
---navy: #102033;
---route-red: #c81d25;
---route-blue: #1a6dcc;
---route-green: #1f8a4c;
---route-gold: #c9a227;
---panel: #ffffff;
+--paper: #0b0b0c;
+--navy: #f4f4f5;
+--route-red: #f07178;
+--route-blue: #3b82f6;
+--route-green: #34d399;
+--route-gold: #fbbf24;
+--panel: #141416;
 ```
 
 ## Usage
 
-- Headers are solid navy, with a four-color route strip underneath
-- A signed-in header shows a circular profile avatar at the top right; clicking it opens a menu with logout
-- Panels and cards use the `.panel` class
-- Primary actions use navy buttons
-- Factory progress reads as a line of stations when the board already shows a run
-- Avoid frosted glass, glow, and dark charcoal surfaces
+- Signed-in pages use a dark left nav: Home, Inbox, Jobs, Spend, Health, Repositories, Project, Thinking
+- Inbox holds jobs that need a person, including mid-run questions
+- Jobs is a board by stage. Opening a job shows a right drawer with timeline, evidence, history, steer, and interrupt
+- Home is a greeting and a composer. A person queues a change, with project and repo choice when needed
+- Repositories shows recipe or setup state for a connected repo
+- Spend and Health are separate Insight pages
+- Where a pull request is ready, Kiln shows Open pull request. Merge stays on GitHub. Kiln never merges.
 
 ## Reference
 
-See `web/src/app/globals.css` and the sign-in, control room, project setup, Git repos setup, use-case, and factory-run views. Factory progress still reads as a line of stations. After sign-in, the header shows the person's circular avatar; GitHub sign-in uses the GitHub photo, and name sign-in uses initials from the name. The Control room, Project, Git repos, and Thinking tabs stay on the signed-in pages. On the control room, the train waiting on the signed-in person comes first: title, one status, request, CI, AI reviewer, and Open pull request. Merge stays on GitHub. Below that, one project is a quieter Factory line: each run is a train, and each train has one label. A single field queues the next use case. Acceptance examples stay optional.
+See `web/src/app/globals.css` and the sign-in, Home, Inbox, Jobs, Spend, Health, Repositories, Project, and Thinking views.
 
 **Do not switch design system without updating this file.**

@@ -15,8 +15,7 @@ import {
   THINKING_PLAYBOOKS,
 } from "../../../lib/thinking";
 import { MockDisabledNote } from "../../../components/MockConnectNotice";
-import { SetupNav } from "../../../components/SetupNav";
-import { StationHeader } from "../../../components/StationChrome";
+import { AppShell } from "../../../components/AppShell";
 import { bootSetup, getThinkingProcess, listProjects, updateThinkingProcess } from "../../../lib/setup";
 import type { StoredSession } from "../../../lib/session";
 
@@ -146,14 +145,10 @@ export default function ThinkingSetupPage() {
   if (!ready || !session) return null;
 
   return (
-    <div className="flex min-h-screen flex-col">
-      <StationHeader eyebrow="Thinking process" session={session} mock={mock} />
-      <main className="quiet-page">
-        <SetupNav current="thinking" mock={mock} />
+    <AppShell session={session} mock={mock} title="Thinking">
         <header className="quiet-setup-head">
-          <h1 className="quiet-lead-title">Thinking process</h1>
           <p className="quiet-lead-meta">
-            One project is one line, and each line has its own thinking process.
+            Each project has its own thinking process.
           </p>
           {mock ? <MockDisabledNote>Thinking works after core is connected.</MockDisabledNote> : null}
         </header>
@@ -285,7 +280,6 @@ export default function ThinkingSetupPage() {
             {busy ? "Saving…" : "Save thinking process"}
           </button>
         </form>
-      </main>
-    </div>
+    </AppShell>
   );
 }

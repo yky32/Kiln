@@ -2,10 +2,12 @@
 
 import { useEffect, useState } from "react";
 import type { Project, RunsResponse, SignInOptions, UseCase } from "@kiln/types";
-import { ControlRoom } from "./ControlRoom";
+import { AppShell } from "./AppShell";
 import { SignIn } from "./SignIn";
+import { UseCaseForm } from "./UseCaseForm";
 import { CORE_URL, probeCore, readError } from "../lib/core";
-import { createMockSession, isMockSession, mockRuns, queueMockUseCase, withQueuedMockTrain } from "../lib/mock";
+import { trainsOf } from "../lib/factory";
+import { createMockSession, isMockSession, mockProjects, mockRuns, queueMockUseCase } from "../lib/mock";
 import { listProjects } from "../lib/setup";
 import { clearSession, readSession, writeSession, type StoredSession } from "../lib/session";
 
@@ -18,6 +20,12 @@ function sessionFromBody(body: { token: string; session: { id: string; displayNa
   };
 }
 
+function greeting(name: string): string {
+  const hour = new Date().getHours();
+  const part = hour < 12 ? "morning" : hour < 18 ? "afternoon" : "evening";
+  return `Good ${part}, ${name}`;
+}
+
 export function HomeClient() {
   const [session, setSession] = useState<StoredSession | null>(null);
   const [ready, setReady] = useState(false);
@@ -27,12 +35,12 @@ export function HomeClient() {
   const [signInError, setSignInError] = useState<string | null>(null);
   const [mock, setMock] = useState(false);
   const [projects, setProjects] = useState<Project[]>([]);
-  const [joinedTrainId, setJoinedTrainId] = useState<string | null>(null);
+  const [queuedNote, setQueuedNote] = useState<string | null>(null);
 
   useEffect(() => {
     if (!ready) return;
     const apply = () => {
-      document.title = session ? "Control room · Kiln" : "Kiln";
+      document.title = session ? "Home · Kiln" : "Kiln";
     };
     apply();
     const timer = window.setTimeout(apply, 0);
@@ -131,11 +139,8 @@ export function HomeClient() {
   useEffect(() => {
     if (!session) return;
     if (mock || isMockSession(session)) {
-      setRoom((current) => {
-        const extras =
-          current?.lines.flatMap((line) => line.trains).filter((train) => train.id.startsWith("mock-queued-")) ?? [];
-        return extras.reduceRight((next, train) => withQueuedMockTrain(next, train), mockRuns(session));
-      });
+      setRoom(mockRuns(session));
+      setProjects(mockProjects());
       setError(null);
       return;
     }
@@ -212,46 +217,72 @@ export function HomeClient() {
     );
   }
 
+  const waiting = trainsOf(room).filter((train) => train.waitingOnYou).length;
+  const isMock = mock || isMockSession(session);
+
   return (
-    <ControlRoom
+    <AppShell
       session={session}
-      room={room}
-      error={error}
-      mock={mock || isMockSession(session)}
-      projects={projects}
-      joinedTrainId={joinedTrainId}
-      onSubmit={async ({ request, acceptanceExamples, projectId, repo }) => {
-        if (mock || isMockSession(session)) {
-          const queued = queueMockUseCase(session, request, acceptanceExamples);
-          setRoom((current) => withQueuedMockTrain(current ?? mockRuns(session), queued));
-          setJoinedTrainId(queued.id);
-          return;
-        }
-        const response = await fetch(`${CORE_URL}/use-cases`, {
-          method: "POST",
-          headers: {
-            "content-type": "application/json",
-            authorization: `Bearer ${session.token}`,
-          },
-          body: JSON.stringify({ request, acceptanceExamples, projectId, repo }),
-        });
-        if (response.status === 401) {
-          clearSession();
-          setSession(null);
-          throw new Error("Sign in again to start the factory.");
-        }
-        if (!response.ok) throw new Error(await readError(response));
-        const created = await (response.json() as Promise<UseCase>);
-        const runs = await fetch(`${CORE_URL}/runs`, {
-          headers: { authorization: `Bearer ${session.token}` },
-        });
-        if (runs.ok) {
-          const next = (await runs.json()) as RunsResponse;
-          setRoom(next);
-          const match = next.lines.flatMap((line) => line.trains).find((train) => train.useCaseId === created.id);
-          if (match) setJoinedTrainId(match.id);
-        }
-      }}
-    />
+      mock={isMock}
+      title="Home"
+      action={
+        waiting ? (
+          <a href="/inbox" className="home-needs">
+            {waiting} need you
+          </a>
+        ) : null
+      }
+    >
+      <section className="home-hero">
+        <div className="home-orb" aria-hidden="true" />
+        <h2 className="quiet-lead-title mt-4">{greeting(session.displayName)}</h2>
+        {waiting ? (
+          <a href="/inbox" className="home-needs">
+            {waiting} need you · oldest 6m
+          </a>
+        ) : (
+          <p className="quiet-lead-meta mt-3">Describe a change to start a job.</p>
+        )}
+        {error ? <p className="mt-3 text-sm text-[var(--route-red)]">{error}</p> : null}
+        {queuedNote ? <p className="use-case-feedback">{queuedNote}</p> : null}
+        <UseCaseForm
+          projects={projects}
+          mock={isMock}
+          variant="composer"
+          onSubmit={async ({ request, acceptanceExamples, projectId, repo }) => {
+            if (isMock) {
+              queueMockUseCase(session, request, acceptanceExamples, repo);
+              setRoom(mockRuns(session));
+              setQueuedNote("Queued. Open Jobs to watch it.");
+              return;
+            }
+            const response = await fetch(`${CORE_URL}/use-cases`, {
+              method: "POST",
+              headers: {
+                "content-type": "application/json",
+                authorization: `Bearer ${session.token}`,
+              },
+              body: JSON.stringify({ request, acceptanceExamples, projectId, repo }),
+            });
+            if (response.status === 401) {
+              clearSession();
+              setSession(null);
+              throw new Error("Sign in again to start the factory.");
+            }
+            if (!response.ok) throw new Error(await readError(response));
+            const created = await (response.json() as Promise<UseCase>);
+            const runs = await fetch(`${CORE_URL}/runs`, {
+              headers: { authorization: `Bearer ${session.token}` },
+            });
+            if (runs.ok) {
+              const next = (await runs.json()) as RunsResponse;
+              setRoom(next);
+            }
+            setQueuedNote(`Started ${created.request}. Open Jobs to watch it.`);
+          }}
+        />
+        <p className="quiet-lead-meta mt-5">Agents run in isolated worktrees. Merge stays on GitHub.</p>
+      </section>
+    </AppShell>
   );
 }

@@ -3,8 +3,7 @@
 import { FormEvent, useEffect, useState } from "react";
 import type { Project } from "@kiln/types";
 import { MockDisabledNote } from "../../../components/MockConnectNotice";
-import { SetupNav } from "../../../components/SetupNav";
-import { StationHeader } from "../../../components/StationChrome";
+import { AppShell } from "../../../components/AppShell";
 import { bootSetup, createProject, listProjects } from "../../../lib/setup";
 import type { StoredSession } from "../../../lib/session";
 
@@ -73,14 +72,10 @@ export default function ProjectSetupPage() {
   if (!ready || !session) return null;
 
   return (
-    <div className="flex min-h-screen flex-col">
-      <StationHeader eyebrow="Project setup" session={session} mock={mock} />
-      <main className="quiet-page">
-        <SetupNav current="project" mock={mock} />
+    <AppShell session={session} mock={mock} title="Project">
         <header className="quiet-setup-head">
-          <h1 className="quiet-lead-title">Project</h1>
           <p className="quiet-lead-meta">
-            Name the project this factory will build. One project is one line on the control room.
+            Name the project this factory will build.
           </p>
           {mock ? <MockDisabledNote>Project setup works after core is connected.</MockDisabledNote> : null}
         </header>
@@ -118,14 +113,13 @@ export default function ProjectSetupPage() {
                     </div>
                   </div>
                   <a href={`/setup/repos?project=${encodeURIComponent(project.id)}`} className="text-sm text-[var(--route-blue)]">
-                    Git repos
+                    Repositories
                   </a>
                 </li>
               ))}
             </ul>
           )}
         </section>
-      </main>
-    </div>
+    </AppShell>
   );
 }
