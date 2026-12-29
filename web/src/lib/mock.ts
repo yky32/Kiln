@@ -60,6 +60,9 @@ export function mockRuns(session: StoredSession): RunsResponse {
       ciStatus: "pass",
       ciSummary: "check passed",
       failureNotes: null,
+      thinkingPlaybook: "feature",
+      thinkingStep: "waiting_human",
+      thinkingNote: "Pull request is ready for a person to merge on GitHub",
       updatedAt: now,
     }),
     train({
@@ -91,6 +94,9 @@ export function mockRuns(session: StoredSession): RunsResponse {
       ciStatus: "pending",
       ciSummary: "CI is running",
       failureNotes: null,
+      thinkingPlaybook: "feature",
+      thinkingStep: "proving",
+      thinkingNote: "Proving the change on the real artifact",
       updatedAt: now,
     }),
     train({
@@ -122,6 +128,9 @@ export function mockRuns(session: StoredSession): RunsResponse {
       ciStatus: "fail",
       ciSummary: "bun test failed",
       failureNotes: "CI failed: bun test failed",
+      thinkingPlaybook: "bug-fix",
+      thinkingStep: "proving",
+      thinkingNote: "The original repro still fails after the loop limit",
       updatedAt: now,
     }),
     train({
@@ -153,6 +162,9 @@ export function mockRuns(session: StoredSession): RunsResponse {
       ciStatus: "pass",
       ciSummary: "check passed",
       failureNotes: "CI failed: station labels were missing",
+      thinkingPlaybook: "feature",
+      thinkingStep: "opening_pr",
+      thinkingNote: "Opened the pull request and stopped for merge on GitHub",
       updatedAt: now,
     }),
   ];

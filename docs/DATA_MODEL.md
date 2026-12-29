@@ -211,7 +211,7 @@ A person's request. The board shows it before a pull request exists.
 ```ts
 type UseCaseStatus =
   | 'queued' | 'starting' | 'building' | 'testing'
-  | 'opening_pr' | 'pr_open' | 'failed'
+  | 'opening_pr' | 'pr_open' | 'failed' | 'waiting_human'
 
 type UseCase = {
   id: string
@@ -231,8 +231,12 @@ type UseCase = {
   runId: string | null
   createdAt: string
   updatedAt: string
+  /** Thinking process the factory will use, copied from the project at read time. */
+  thinkingProcess?: ThinkingProcess
 }
 ```
+
+`waiting_human` means the agent stopped because a person must decide. The train is held.
 
 ## FactoryRun
 
@@ -270,6 +274,7 @@ type Project = {
   id: string
   name: string
   repos: string[]
+  thinkingProcess: ThinkingProcess
   createdAt: string
   updatedAt: string
 }
@@ -282,6 +287,27 @@ type GitHubRepoOption = {
 ```
 
 `GET /projects` lists projects. `POST /projects` creates one. `GET /projects/:id/repos` lists attached repos. `POST /projects/:id/repos` connects a repo. `GET /github-repos` lists GitHub repos the signed-in person can reach. GitHub stays the source of truth. Kiln attaches repos that already exist. It does not create a GitHub repo.
+
+## Thinking process
+
+The factory owner's configuration of the agent's thinking process. One process per project. Taken from the pstack skills: playbook match, principle groups, reasoning budget, owner notes, whether the agent proceeds on reversible choices, and whether proof on the real artifact is required. The skills do not describe a pyramid.
+
+```ts
+type PrincipleGroup = 'core' | 'architecture' | 'verification' | 'delegation' | 'meta'
+type ThinkingPlaybook = 'auto' | 'feature' | 'bug-fix' | 'refactoring' | 'investigation'
+type ReasoningBudget = 'large' | 'medium' | 'small'
+
+type ThinkingProcess = {
+  playbook: ThinkingPlaybook
+  principleGroups: PrincipleGroup[]
+  reasoningBudget: ReasoningBudget
+  ownerNotes: string
+  neverBlockOnHuman: boolean
+  proveItWorks: boolean
+}
+```
+
+`GET /projects/:id/thinking-processes` reads it. `PUT /projects/:id/thinking-processes` updates it. Defaults: playbook `auto`, all five principle groups, budget `large`, empty owner notes, `neverBlockOnHuman` true, `proveItWorks` true. Investigation is read-only. Merge is not configurable. Kiln never merges.
 
 ## Control room
 
@@ -324,6 +350,12 @@ type ControlTrain = {
   ciSummary?: string | null
   /** Notes from the last CI or review retry, when a retry happened. */
   failureNotes?: string | null
+  /** Playbook the builder matched or the owner pinned. */
+  thinkingPlaybook?: string | null
+  /** Current thinking-process step, such as restating or proving. */
+  thinkingStep?: string | null
+  /** Latest thinking-process note from the run. */
+  thinkingNote?: string | null
   updatedAt: string
 }
 
@@ -339,7 +371,7 @@ type RunsResponse = {
 }
 ```
 
-A train is held when a check failed, a review is open, or a person must act. After CI, a factory train stays at CI until the AI reviewer records a verdict. Review then means that reviewer ran. If CI fails or review asks for changes, the factory restarts the builder on the same branch until the loop limit. After that limit the train is held for a person. `waitingOnYou` is true when that held train was requested by the signed-in person. A waiting train shows the original request and the evidence a person needs before merging: CI result, AI reviewer verdict, and retry or loop-limit notes when those exist. Merge stays on GitHub. Kiln never merges.
+A train is held when a check failed, a review is open, or a person must act. `waiting_human` is a person-must-act hold. The selected train shows the playbook and the current thinking step. After CI, a factory train stays at CI until the AI reviewer records a verdict. Review then means that reviewer ran. If CI fails or review asks for changes, the factory restarts the builder on the same branch until the loop limit. After that limit the train is held for a person. `waitingOnYou` is true when that held train was requested by the signed-in person. A waiting train shows the original request and the evidence a person needs before merging: CI result, AI reviewer verdict, and retry or loop-limit notes when those exist. Merge stays on GitHub. Kiln never merges.
 
 ## Pull request graph
 

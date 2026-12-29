@@ -218,7 +218,8 @@ export type UseCaseStatus =
   | "testing"
   | "opening_pr"
   | "pr_open"
-  | "failed";
+  | "failed"
+  | "waiting_human";
 
 /** A person's request. Visible on the board before a pull request exists. */
 export type UseCase = {
@@ -239,6 +240,8 @@ export type UseCase = {
   runId: string | null;
   createdAt: string;
   updatedAt: string;
+  /** Thinking process the factory will use, copied from the project at read time. */
+  thinkingProcess?: ThinkingProcess;
 };
 
 export type FactoryRun = {
@@ -287,9 +290,54 @@ export type Project = {
   id: string;
   name: string;
   repos: string[];
+  thinkingProcess: ThinkingProcess;
   createdAt: string;
   updatedAt: string;
 };
+
+// ─── Thinking process (from pstack skills, not a pyramid) ─────────────────────
+
+/** Principle groups named in pstack `poteto-mode`. */
+export type PrincipleGroup = "core" | "architecture" | "verification" | "delegation" | "meta";
+
+/**
+ * Playbooks the factory can match. `auto` lets the agent match the request,
+ * as `poteto-mode` does. Investigation is read-only.
+ */
+export type ThinkingPlaybook = "auto" | "feature" | "bug-fix" | "refactoring" | "investigation";
+
+/** Reasoning budget names from pstack `setup-pstack`. Kiln maps them to rigor, not Cursor model slugs. */
+export type ReasoningBudget = "large" | "medium" | "small";
+
+/**
+ * The factory owner's configuration of the agent's thinking process.
+ * One process per project. Defaults match the pstack skill defaults that Kiln can apply.
+ */
+export type ThinkingProcess = {
+  playbook: ThinkingPlaybook;
+  principleGroups: PrincipleGroup[];
+  reasoningBudget: ReasoningBudget;
+  ownerNotes: string;
+  neverBlockOnHuman: boolean;
+  proveItWorks: boolean;
+};
+
+export const PRINCIPLE_GROUPS: PrincipleGroup[] = ["core", "architecture", "verification", "delegation", "meta"];
+
+export const THINKING_PLAYBOOKS: ThinkingPlaybook[] = ["auto", "feature", "bug-fix", "refactoring", "investigation"];
+
+export const REASONING_BUDGETS: ReasoningBudget[] = ["large", "medium", "small"];
+
+export const DEFAULT_THINKING_PROCESS: ThinkingProcess = {
+  playbook: "auto",
+  principleGroups: ["core", "architecture", "verification", "delegation", "meta"],
+  reasoningBudget: "large",
+  ownerNotes: "",
+  neverBlockOnHuman: true,
+  proveItWorks: true,
+};
+
+export type UpdateThinkingProcessRequest = Partial<ThinkingProcess>;
 
 export type CreateProjectRequest = {
   name: string;
@@ -357,6 +405,12 @@ export type ControlTrain = {
   ciSummary?: string | null;
   /** Notes from the last CI or review retry, when a retry happened. */
   failureNotes?: string | null;
+  /** Playbook the builder matched or the owner pinned. */
+  thinkingPlaybook?: string | null;
+  /** Current thinking-process step, such as restating or proving. */
+  thinkingStep?: string | null;
+  /** Latest thinking-process note from the run. */
+  thinkingNote?: string | null;
   updatedAt: string;
 };
 
