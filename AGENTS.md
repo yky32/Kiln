@@ -4,7 +4,7 @@ This file is written for AI coding agents (Claude, Cursor, Hermes, Grok, etc.).
 
 ## Project Goal
 
-Build **Kiln** — a visualization and control system for AI Software Factories.
+Build **Kiln** — a visualization and control system for AI Software Factories. The product north star is `docs/PRODUCT.md` (not shipped scope).
 
 Core idea: Factory-style delivery loops + harness engineering (constraints, isolation, approval gates, role boundaries).
 
@@ -86,7 +86,8 @@ Canonical roadmap is `docs/ROADMAP.md`.
 
 ## Important Files
 
-- `README.md` — Product overview
+- `README.md` — What Kiln is today
+- `docs/PRODUCT.md` — Product north star (not shipped scope)
 - `docs/SDK.md` — Owned Harness SDK design
 - `docs/HARNESS.md` — Principles
 - `docs/ARCHITECTURE.md` — System architecture

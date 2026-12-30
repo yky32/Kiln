@@ -2,7 +2,8 @@
 
 - [AGENTS.md](../AGENTS.md) — Start here if you are an AI agent
 - [TECH_STACK.md](../TECH_STACK.md) — Technical decisions and stack
-- [README.md](../README.md) — Product overview
+- [README.md](../README.md) — What Kiln is today
+- [PRODUCT.md](./PRODUCT.md) — Product north star (not a claim of what is shipped)
 - [CONTRIBUTING.md](../CONTRIBUTING.md) — How to contribute
 
 ## Design
