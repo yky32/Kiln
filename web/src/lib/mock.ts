@@ -35,14 +35,17 @@ function train(partial: ControlTrain): ControlTrain {
 type MockAnswer = { trainId: string; answer: string; at: string };
 type MockSteer = { trainId: string; note: string; interrupt: boolean; at: string };
 
+type MockArchitecture = { trainId: string; decision: "approve" | "send_back"; note: string; at: string };
+
 type MockStore = {
   queued: ControlTrain[];
   answers: MockAnswer[];
   steers: MockSteer[];
+  architecture: MockArchitecture[];
 };
 
 function emptyStore(): MockStore {
-  return { queued: [], answers: [], steers: [] };
+  return { queued: [], answers: [], steers: [], architecture: [] };
 }
 
 function readStore(): MockStore {
@@ -55,15 +58,22 @@ function readStore(): MockStore {
       queued: parsed.queued ?? [],
       answers: parsed.answers ?? [],
       steers: parsed.steers ?? [],
+      architecture: parsed.architecture ?? [],
     };
   } catch {
     return emptyStore();
   }
 }
 
+function notifyRoomChanged() {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(new Event("kiln-room"));
+}
+
 function writeStore(store: MockStore) {
   if (typeof window === "undefined") return;
   sessionStorage.setItem(MOCK_STORE_KEY, JSON.stringify(store));
+  notifyRoomChanged();
 }
 
 /** Two repos so the quiet composer can show project and repo choice. */
@@ -100,6 +110,54 @@ export function mockRuns(session: StoredSession): RunsResponse {
   const you = session.displayName;
 
   const trains: ControlTrain[] = [
+    train({
+      id: "mock-architecture",
+      useCaseId: "mock-uc-architecture",
+      runId: "mock-run-architecture",
+      request: "I want to build a user registration referencing an Uber-like app",
+      requestedBy: you,
+      mine: true,
+      repo: "yky32/kiln-core",
+      status: "waiting_human",
+      stage: "waiting_human",
+      station: 1,
+      motion: "held",
+      held: true,
+      holdReasons: ["person_must_act"],
+      waitingOnYou: true,
+      prUrl: null,
+      prNumber: null,
+      workItemStatus: null,
+      error: null,
+      reviewerRan: false,
+      reviewVerdict: null,
+      reviewSummary: null,
+      loopCount: 0,
+      loopLimit: 3,
+      lastFixReason: null,
+      acceptanceExamples: ["A registration form exists"],
+      ciStatus: null,
+      ciSummary: null,
+      failureNotes: null,
+      thinkingPlaybook: "feature",
+      thinkingStep: "waiting_human",
+      thinkingNote: "Architecture plan ready for approval",
+      humanQuestion: null,
+      apiSpec: null,
+      architectureStatus: "proposed",
+      architectureNote: null,
+      architectureProposal: {
+        architecture: "One web registration flow on the connected repo. No extra services.",
+        dataDesign: "A user record with id, email, and created time.",
+        taskSplit: [
+          { id: "contract", title: "Write the registration contract", dependsOn: [] },
+          { id: "form", title: "Add the registration form", dependsOn: ["contract"] },
+          { id: "prove", title: "Prove a person can register", dependsOn: ["form"] },
+        ],
+        summary: "Mock plan. Approve it before any product code.",
+      },
+      updatedAt: now,
+    }),
     train({
       id: "mock-queued",
       useCaseId: "mock-uc-queued",
@@ -392,9 +450,44 @@ export function mockRuns(session: StoredSession): RunsResponse {
   });
 }
 
+function applyArchitectureDecision(
+  item: ControlTrain,
+  decision: MockArchitecture | undefined,
+): ControlTrain {
+  if (!decision || item.architectureStatus !== "proposed") return item;
+  if (decision.decision === "approve") {
+    return {
+      ...item,
+      architectureStatus: "approved",
+      waitingOnYou: false,
+      held: false,
+      holdReasons: [],
+      motion: "moving",
+      status: "building",
+      stage: "building",
+      station: 1,
+      thinkingStep: "implementing",
+      thinkingNote: "Architecture approved. The builder can start.",
+    };
+  }
+  return {
+    ...item,
+    architectureStatus: "proposed",
+    architectureNote: decision.note,
+    waitingOnYou: true,
+    held: true,
+    holdReasons: ["person_must_act"],
+    motion: "held",
+    status: "waiting_human",
+    stage: "waiting_human",
+    thinkingNote: `Plan sent back: ${decision.note}. A revised mock plan is ready.`,
+  };
+}
+
 function applyMockStore(room: RunsResponse): RunsResponse {
   const store = readStore();
   const answered = new Map(store.answers.map((item) => [item.trainId, item]));
+  const architecture = new Map(store.architecture.map((item) => [item.trainId, item]));
   const interrupted = new Set(store.steers.filter((item) => item.interrupt).map((item) => item.trainId));
   const steered = new Map<string, MockSteer>();
   for (const item of store.steers) steered.set(item.trainId, item);
@@ -402,8 +495,10 @@ function applyMockStore(room: RunsResponse): RunsResponse {
   const lines = room.lines.map((line) => ({
     ...line,
     trains: [
-      ...store.queued,
+      ...store.queued.map((item) => applyArchitectureDecision(item, architecture.get(item.id))),
       ...line.trains.map((item) => {
+        const decided = applyArchitectureDecision(item, architecture.get(item.id));
+        if (decided !== item) return decided;
         const answer = answered.get(item.id);
         if (answer && item.humanQuestion) {
           return {
@@ -450,6 +545,7 @@ export function queueMockUseCase(
   request: string,
   acceptanceExamples: string[] = [],
   repo = "yky32/kiln-core",
+  apiSpec?: string,
 ): ControlTrain {
   const id = `mock-queued-${crypto.randomUUID()}`;
   const queued = train({
@@ -460,13 +556,13 @@ export function queueMockUseCase(
     requestedBy: session.displayName,
     mine: true,
     repo,
-    status: "queued",
-    stage: "queued",
-    station: 0,
+    status: "waiting_human",
+    stage: "waiting_human",
+    station: 1,
     motion: "held",
-    held: false,
-    holdReasons: [],
-    waitingOnYou: false,
+    held: true,
+    holdReasons: ["person_must_act"],
+    waitingOnYou: true,
     prUrl: null,
     prNumber: null,
     workItemStatus: null,
@@ -483,8 +579,21 @@ export function queueMockUseCase(
     failureNotes: null,
     thinkingPlaybook: "auto",
     thinkingStep: "queued",
-    thinkingNote: "Queued in mock mode. Connect kiln-core to start a real factory run.",
+    thinkingNote: "Mock architecture plan. Approve it before any product code.",
     humanQuestion: null,
+    apiSpec: apiSpec?.trim() || null,
+    architectureStatus: "proposed",
+    architectureNote: null,
+    architectureProposal: {
+      architecture: `Mock plan for ${repo}. One service change in the connected repo.`,
+      dataDesign: "Keep the records this request names. Do not invent extra fields.",
+      taskSplit: [
+        { id: "contract", title: "Write the data and API contract", dependsOn: [] },
+        { id: "implement", title: "Implement the change", dependsOn: ["contract"] },
+        { id: "prove", title: "Prove the acceptance examples", dependsOn: ["implement"] },
+      ],
+      summary: "Mock plan while kiln-core is unreachable.",
+    },
     updatedAt: new Date().toISOString(),
   });
   const store = readStore();
@@ -501,6 +610,15 @@ export function withQueuedMockTrain(room: RunsResponse, queued: ControlTrain): R
     ...room,
     lines: [{ ...first, trains: already ? first.trains : [queued, ...first.trains] }, ...rest],
   };
+}
+
+export function decideMockArchitecture(trainId: string, decision: "approve" | "send_back", note = "") {
+  const store = readStore();
+  store.architecture = [
+    ...store.architecture.filter((item) => item.trainId !== trainId),
+    { trainId, decision, note, at: new Date().toISOString() },
+  ];
+  writeStore(store);
 }
 
 export function answerMockQuestion(trainId: string, answer: string) {
@@ -578,11 +696,16 @@ export function mockDrawer(train: ControlTrain): TrainDrawer {
     });
   }
 
-  const stations = ["Request", "Implementing", "Verifying", "Review", "Green", "Pull request"];
-  const timeline = stations.slice(0, train.station + 1).map((station, index) => ({
+  const stations =
+    train.architectureStatus === "proposed"
+      ? ["Request", "Architecture"]
+      : ["Request", "Implementing", "Verifying", "Review", "Green", "Pull request"];
+  const timeline = stations.slice(0, Math.min(train.station, stations.length - 1) + 1).map((station, index) => ({
     id: `${train.id}-t-${index}`,
     station,
-    note: index === train.station ? (train.thinkingNote ?? train.stage.replace(/_/g, " ")) : `${station} recorded`,
+    note: index === stations.slice(0, Math.min(train.station, stations.length - 1) + 1).length - 1
+      ? (train.thinkingNote ?? train.stage.replace(/_/g, " "))
+      : `${station} recorded`,
     at: now,
   }));
 

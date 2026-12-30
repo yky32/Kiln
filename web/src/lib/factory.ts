@@ -48,6 +48,12 @@ export function jobShortId(train: ControlTrain): string {
 }
 
 export function trainAsk(train: ControlTrain): { ask: string; nextAction: string } {
+  if (train.architectureStatus === "proposed" && train.architectureProposal) {
+    return {
+      ask: "Approve the architecture plan, or send it back, before any product code is written.",
+      nextAction: "Review architecture",
+    };
+  }
   if (train.humanQuestion) {
     return {
       ask: train.humanQuestion.prompt,
@@ -169,6 +175,26 @@ export async function loadDrawer(
   } catch {
     return drawerFromTrain(train, { graph });
   }
+}
+
+export async function sendArchitectureDecision(
+  session: StoredSession,
+  train: ControlTrain,
+  input: { decision: "approve" | "send_back"; note?: string },
+  mock: boolean,
+): Promise<void> {
+  if (mock) return;
+  const runId = train.runId ?? train.id;
+  const response = await fetch(`${CORE_URL}/runs/${encodeURIComponent(runId)}/architecture-approvals`, {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      authorization: `Bearer ${session.token}`,
+    },
+    body: JSON.stringify(input),
+  });
+  if (!response.ok) throw new Error(await readError(response));
+  if (typeof window !== "undefined") window.dispatchEvent(new Event("kiln-room"));
 }
 
 export async function sendTrainAnswer(

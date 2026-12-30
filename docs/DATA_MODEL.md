@@ -233,10 +233,22 @@ type UseCase = {
   updatedAt: string
   /** Thinking process the factory will use, copied from the project at read time. */
   thinkingProcess?: ThinkingProcess
+  /** Optional API spec supplied at intake. */
+  apiSpec?: string | null
+  architectureProposal?: ArchitectureProposal | null
+  architectureStatus?: 'pending' | 'proposed' | 'approved' | 'sent_back'
+  architectureNote?: string | null
+}
+
+type ArchitectureProposal = {
+  architecture: string
+  dataDesign: string
+  taskSplit: Array<{ id: string; title: string; dependsOn: string[] }>
+  summary?: string
 }
 ```
 
-`waiting_human` means the agent stopped because a person must decide. The train is held.
+`waiting_human` means a person must decide. Before product code, that decision is the architecture plan: approve or send back. After the loop, merge stays on GitHub.
 
 ## FactoryRun
 

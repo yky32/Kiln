@@ -1,6 +1,6 @@
 # Product
 
-**Status: north star. Not a claim of what is shipped.**
+**Status: north star. Wayne confirmed this direction on 31 Dec 2026. Not a claim of what is shipped.**
 
 This is the product Kiln is for. It does not amend an ADR, move the roadmap, or change the design system. What runs today is the thin factory slice in [FACTORY.md](./FACTORY.md). What is phased is [ROADMAP.md](./ROADMAP.md). What is decided is [DECISIONS.md](./DECISIONS.md).
 
@@ -74,11 +74,23 @@ Honest scope, so this page is not used as a pitch for shipped features:
 - An owned agent runtime (kiln-agent). The Claude Agent SDK is a pattern, not a dependency. See [ADR-009](./adr/ADR-009-repo-split.md).
 - GitHub as source of truth. Kiln is the event log, the projection, and the gate.
 
-Not built, and not pulled into v1–v3 by this doc: OpenAPI ingest, contract-first multi-target codegen, mobile QR preview, desktop cloud stream, binary export, multi-tenant cloud auth. [ROADMAP.md](./ROADMAP.md) non-goals still hold, including broad auto-merge, full multi-tenant auth, and production deploy orchestration.
+First slice now in progress on the current factory path: optional API spec on intake, and an architecture plan a person approves or sends back before product code. Still not built: full OpenAPI ingest, contract-first multi-target codegen, mobile QR preview, desktop cloud stream, binary export, multi-tenant cloud auth. [ROADMAP.md](./ROADMAP.md) non-goals still hold, including broad auto-merge, full multi-tenant auth, and production deploy orchestration.
+
+## Intended language direction
+
+Wayne set this on 31 Dec 2026. The running factory is still TypeScript: web on Next.js, kiln-core on Bun + Hono, kiln-agent on Node 22. The rewrite below is the intended later direction, not the current code.
+
+| Layer | Core piece | Language | Framework / tools |
+|---|---|---|---|
+| Visual control UI | Task tree, live logs, HITL approval, live preview | TypeScript | Next.js (React) + Tailwind CSS |
+| Control plane | API gateway and planner (`kiln-api` / planner) | Python | FastAPI + Pydantic v2 |
+| Execution plane | Agent harness (`kiln-harness` / worker) | Python | Pure Python + ARQ / Redis |
+| LLM gateway | Unified model proxy and billing | Python, or an existing tool | LiteLLM Proxy, or FastAPI |
+| Sandbox plane | Isolated workshop and packager | Shell / Dockerfile + Go or Python | Docker / MicroVM (Firecracker) |
 
 ## What this doc does not change
 
 - ADR-001 through ADR-009, including the ADR-008 rule that the human is the verdict, not a mid-build gate.
 - The roadmap phases and their non-goals.
 - The design system in [DESIGN.md](./DESIGN.md).
-- Repo boundaries in ADR-009: `yky32/kiln` (docs, types, web), `kiln-core` (Bun, Mac mini), `kiln-agent` (owned runtime).
+- Repo boundaries in ADR-009: `yky32/kiln` (docs, types, web), `kiln-core`, `kiln-agent`. Current runtimes stay Bun and Node until a later language rewrite. The intended later languages are in the section above.

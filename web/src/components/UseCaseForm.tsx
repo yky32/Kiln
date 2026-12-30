@@ -19,11 +19,14 @@ export function UseCaseForm({
     acceptanceExamples: string[];
     projectId?: string;
     repo?: string;
+    apiSpec?: string;
   }) => Promise<void>;
 }) {
   const [request, setRequest] = useState("");
   const [examples, setExamples] = useState("");
+  const [apiSpec, setApiSpec] = useState("");
   const [showExamples, setShowExamples] = useState(false);
+  const [showApiSpec, setShowApiSpec] = useState(false);
   const [projectId, setProjectId] = useState(projects[0]?.id ?? "");
   const [repo, setRepo] = useState(projects[0]?.repos[0] ?? "");
   const [error, setError] = useState<string | null>(null);
@@ -92,9 +95,11 @@ export function UseCaseForm({
           .filter(Boolean),
         ...(selected ? { projectId: selected.id } : {}),
         ...(repo ? { repo } : {}),
+        ...(apiSpec.trim() ? { apiSpec: apiSpec.trim() } : {}),
       });
       setRequest("");
       setExamples("");
+      setApiSpec("");
       setShowExamples(false);
       setQueued(true);
       setSuccess(mock ? "Queued (mock)" : "Started");
@@ -165,7 +170,7 @@ export function UseCaseForm({
           >
             {showExamples ? "Hide acceptance examples" : "Acceptance examples (optional)"}
           </button>
-          {showExamples ? (
+            {showExamples ? (
             <textarea
               id="use-case-examples"
               value={examples}
@@ -173,6 +178,24 @@ export function UseCaseForm({
               rows={3}
               className="quiet-field mt-2"
               placeholder="Optional. One example per line."
+            />
+          ) : null}
+          <button
+            type="button"
+            className="quiet-examples-toggle mt-2 text-xs text-[var(--ink-muted)]"
+            onClick={() => setShowApiSpec((current) => !current)}
+            aria-expanded={showApiSpec}
+          >
+            {showApiSpec ? "Hide API spec" : "API spec (optional)"}
+          </button>
+          {showApiSpec ? (
+            <textarea
+              id="use-case-api-spec"
+              value={apiSpec}
+              onChange={(event) => setApiSpec(event.target.value)}
+              rows={4}
+              className="quiet-field mt-2"
+              placeholder="Optional. OpenAPI, Swagger, or notes about an existing API."
             />
           ) : null}
           {error && <p className="mt-3 text-sm text-[var(--route-red)]">{error}</p>}
@@ -253,6 +276,24 @@ export function UseCaseForm({
           {busy ? "Starting factory…" : mock ? "Queue use case" : "Start factory"}
         </button>
       </div>
+      <button
+        type="button"
+        className="quiet-examples-toggle mt-2 text-xs text-[var(--ink-muted)]"
+        onClick={() => setShowApiSpec((current) => !current)}
+        aria-expanded={showApiSpec}
+      >
+        {showApiSpec ? "Hide API spec" : "API spec (optional)"}
+      </button>
+      {showApiSpec ? (
+        <textarea
+          id="use-case-api-spec-queue"
+          value={apiSpec}
+          onChange={(event) => setApiSpec(event.target.value)}
+          rows={3}
+          className="quiet-field mt-2"
+          placeholder="Optional. OpenAPI, Swagger, or notes about an existing API."
+        />
+      ) : null}
       {error && <p className="mt-3 text-sm text-[var(--route-red)]">{error}</p>}
       {success && (
         <p className="use-case-feedback" role="status">

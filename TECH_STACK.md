@@ -10,14 +10,29 @@
 - **State Management**: Zustand (client) + TanStack Query (server state)
 - **Animation**: Framer Motion (for loop transitions)
 
+## Intended language direction
+
+Wayne set this on 31 Dec 2026. The table is the later stack. Current code is still the TypeScript runtimes named under it.
+
+| Layer | Core piece | Language | Framework / tools |
+|---|---|---|---|
+| Visual control UI | Task tree, live logs, HITL approval, live preview | TypeScript | Next.js (React) + Tailwind CSS |
+| Control plane | API gateway and planner (`kiln-api` / planner) | Python | FastAPI + Pydantic v2 |
+| Execution plane | Agent harness (`kiln-harness` / worker) | Python | Pure Python + ARQ / Redis |
+| LLM gateway | Unified model proxy and billing | Python, or an existing tool | LiteLLM Proxy, or FastAPI |
+| Sandbox plane | Isolated workshop and packager | Shell / Dockerfile + Go or Python | Docker / MicroVM (Firecracker) |
+
+Do not treat the Python, Redis, LiteLLM, or Firecracker rewrite as shipped.
+
 ## Backend / Core
 
-- kiln-core: Bun + Hono (or Node)
-- Loop Engine, Git Connector, Data Store
+- Current: kiln-core on Bun + Hono. Loop Engine, Git Connector, Data Store.
+- Intended later: Python FastAPI + Pydantic v2 for the control plane and planner.
 
 ## Agent Runtime
 
-- **Kiln Harness SDK** (owned) — see `docs/SDK.md`
+- Current: owned TypeScript runtime on Node 22. See `docs/SDK.md`.
+- Intended later: Python harness / worker with ARQ / Redis; LLM gateway and billing on LiteLLM Proxy or FastAPI; sandbox and packager on Docker / Firecracker.
 - Model-agnostic: Grok, z.ai, local (Ollama), other remote providers
 - Controllable routing logic
 - Permission pipeline + hooks + sessions + isolation

@@ -50,18 +50,23 @@ export function AppShell({
 
   useEffect(() => {
     let alive = true;
-    void loadRoom(session, mock)
-      .then((loaded) => {
-        if (!alive) return;
-        const trains = trainsOf(loaded.room);
-        setInboxCount(trains.filter((train) => train.waitingOnYou).length);
-        setRunning(trains.filter((train) => train.motion === "moving").length);
-      })
-      .catch(() => undefined);
+    const refresh = () => {
+      void loadRoom(session, mock)
+        .then((loaded) => {
+          if (!alive) return;
+          const trains = trainsOf(loaded.room);
+          setInboxCount(trains.filter((train) => train.waitingOnYou).length);
+          setRunning(trains.filter((train) => train.motion === "moving").length);
+        })
+        .catch(() => undefined);
+    };
+    refresh();
+    window.addEventListener("kiln-room", refresh);
     return () => {
       alive = false;
+      window.removeEventListener("kiln-room", refresh);
     };
-  }, [session, mock]);
+  }, [session, mock, pathname]);
 
   const work: NavItem[] = [
     { href: "/", label: "Home", icon: ICONS.home },

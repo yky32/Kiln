@@ -68,15 +68,15 @@ System architecture for Kiln. Sources of decision: ADR-001 through ADR-009 in `a
 
 | Repo | Holds |
 |------|-------|
-| `yky32/Kiln` | docs, web, packages/types |
-| `yky32/kiln-core` | Loop Engine, Git Connector, Data Store |
-| `yky32/kiln-agent` (or inside core) | Kiln Harness SDK |
+| `yky32/Kiln` | docs, web, packages/types. UI stays TypeScript / Next.js / Tailwind. Intended later: task tree, live logs, HITL approval, live preview. |
+| `yky32/kiln-core` | Loop Engine, Git Connector, Data Store. Current runtime Bun + Hono. Intended later: Python FastAPI + Pydantic v2 control plane and planner. |
+| `yky32/kiln-agent` (or inside core) | Kiln Harness SDK. Current runtime Node 22 TypeScript. Intended later: Pure Python + ARQ / Redis worker; LiteLLM Proxy or FastAPI for the model gateway; Docker / Firecracker for the sandbox and packager. |
 
 ## Principles
 
 - Visibility first (real-time via Reporter)
 - Evidence required to progress (playbook-enforced)
-- Agents never block on a human. The human decides at the verdict.
+- Before product code, a person approves or sends back the architecture plan. During the build, the agent does not stop for ordinary ambiguity. The human decides at the verdict.
 - Human remains the merge authority
 - Least privilege for agents
 - Model choice and routing stay under our control

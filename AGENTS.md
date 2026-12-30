@@ -32,10 +32,12 @@ The agent runtime is an **owned Harness SDK** (see `docs/SDK.md`) so model choic
 
 | Layer | Choice | Notes |
 |-------|--------|-------|
-| Frontend | Next.js (App Router) + TypeScript | Primary UI, lives in `web/` |
+| Frontend | Next.js (React) + TypeScript + Tailwind CSS | Visual control UI: task tree, live logs, HITL approval, live preview. Lives in `web/`. |
 | Styling | Tailwind CSS + Marshal Factory look | See DESIGN.md |
-| Core | Bun/Hono or Node | Loop Engine, Git Connector |
-| Agent Runtime | Kiln Harness SDK (owned) | Orchestrator, playbooks, model-agnostic routing, permissions, confidence, reporter |
+| Core | Current: Bun/Hono. Intended later: Python FastAPI + Pydantic v2 | API gateway and planner. The Python rewrite is not shipped. |
+| Agent Runtime | Current: owned TypeScript on Node 22. Intended later: Pure Python + ARQ / Redis | Harness / worker. Orchestrator, playbooks, routing, permissions, confidence, reporter |
+| LLM gateway | Intended later: LiteLLM Proxy, or FastAPI | Unified model proxy and billing. Current jobs use the z.ai adapter. |
+| Sandbox | Intended later: Docker / MicroVM (Firecracker) | Isolated workshop and packager. Shell / Dockerfile + Go or Python. Current isolation is a git worktree. |
 | Database | SQLite → PostgreSQL | Later |
 | Deployment | Vercel (web) + Mac mini (core/agent) | |
 

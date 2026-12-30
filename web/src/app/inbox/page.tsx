@@ -5,8 +5,8 @@ import type { ControlTrain, RunsResponse } from "@kiln/types";
 import { AppShell } from "../../components/AppShell";
 import { JobDrawer } from "../../components/JobDrawer";
 import { NeedsYou } from "../../components/NeedsYou";
-import { loadDrawer, loadRoom, sendTrainAnswer, sendTrainSteer, trainsOf } from "../../lib/factory";
-import { answerMockQuestion, mockRuns, steerMockTrain } from "../../lib/mock";
+import { loadDrawer, loadRoom, sendArchitectureDecision, sendTrainAnswer, sendTrainSteer, trainsOf } from "../../lib/factory";
+import { answerMockQuestion, decideMockArchitecture, mockRuns, steerMockTrain } from "../../lib/mock";
 import { bootSetup } from "../../lib/setup";
 import type { StoredSession } from "../../lib/session";
 import type { TrainDrawer as TrainDrawerBody } from "@kiln/types";
@@ -84,6 +84,18 @@ export default function InboxPage() {
     await sendTrainAnswer(session, train, value, false);
   }
 
+  async function architecture(train: ControlTrain, input: { decision: "approve" | "send_back"; note?: string }) {
+    if (!session) return;
+    if (mock) {
+      decideMockArchitecture(train.id, input.decision, input.note ?? "");
+      setRoom(mockRuns(session));
+      return;
+    }
+    await sendArchitectureDecision(session, train, input, false);
+    const loaded = await loadRoom(session, false);
+    setRoom(loaded.room);
+  }
+
   async function steer(train: ControlTrain, input: { note?: string; interrupt?: boolean }) {
     if (!session) return;
     if (mock) {
@@ -113,13 +125,19 @@ export default function InboxPage() {
               className={`inbox-tab${selected?.id === train.id ? " is-on" : ""}`}
               onClick={() => setFocusId(train.id)}
             >
-              {train.humanQuestion ? "Question" : "PR"} · {train.request}
+              {train.architectureStatus === "proposed" || train.architectureStatus === "sent_back" ? "Plan" : train.humanQuestion ? "Question" : "PR"} · {train.request}
             </button>
           ))}
         </div>
         {error ? <div className="panel mb-4 p-4 text-sm text-[var(--route-red)]">{error}</div> : null}
         {selected ? (
-          <NeedsYou train={selected} onAnswer={(value) => answer(selected, value)} onOpenTrain={() => setOpenId(selected.id)} />
+          <NeedsYou
+            key={selected.id}
+            train={selected}
+            onAnswer={(value) => answer(selected, value)}
+            onArchitecture={(input) => architecture(selected, input)}
+            onOpenTrain={() => setOpenId(selected.id)}
+          />
         ) : (
           <div className="inbox-card">
             <h2 className="job-drawer-title">Nothing needs you</h2>
@@ -134,6 +152,7 @@ export default function InboxPage() {
           loading={drawerLoading}
           onClose={() => setOpenId(null)}
           onAnswer={(value) => answer(openTrain, value)}
+          onArchitecture={(input) => architecture(openTrain, input)}
           onSteer={(input) => steer(openTrain, input)}
         />
       ) : null}

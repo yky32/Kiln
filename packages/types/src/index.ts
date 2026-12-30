@@ -242,6 +242,12 @@ export type UseCase = {
   updatedAt: string;
   /** Thinking process the factory will use, copied from the project at read time. */
   thinkingProcess?: ThinkingProcess;
+  /** Optional API spec supplied at intake. Null when the person left it empty. */
+  apiSpec?: string | null;
+  architectureProposal?: ArchitectureProposal | null;
+  architectureStatus?: ArchitectureStatus;
+  /** Note from the last architecture send-back. */
+  architectureNote?: string | null;
 };
 
 export type FactoryRun = {
@@ -273,11 +279,34 @@ export type CreateSessionResponse = {
   token: string;
 };
 
+export type ArchitectureStatus = "pending" | "proposed" | "approved" | "sent_back";
+
+export type ArchitectureTask = {
+  id: string;
+  title: string;
+  dependsOn: string[];
+};
+
+/** Plan shown before any product code is written. A person approves or sends it back. */
+export type ArchitectureProposal = {
+  architecture: string;
+  dataDesign: string;
+  taskSplit: ArchitectureTask[];
+  summary?: string;
+};
+
+export type ArchitectureApprovalRequest = {
+  decision: "approve" | "send_back";
+  note?: string;
+};
+
 export type CreateUseCaseRequest = {
   request: string;
   acceptanceExamples?: string[];
   repo?: string;
   projectId?: string;
+  /** Optional OpenAPI, Swagger, or plain API notes for this request. */
+  apiSpec?: string;
 };
 
 // ─── Projects and GitHub repos ───────────────────────────────────────────────
@@ -416,6 +445,10 @@ export type ControlTrain = {
    * or when the request is unclear. The train holds until a person answers.
    */
   humanQuestion?: HumanQuestion | null;
+  apiSpec?: string | null;
+  architectureProposal?: ArchitectureProposal | null;
+  architectureStatus?: ArchitectureStatus;
+  architectureNote?: string | null;
   updatedAt: string;
 };
 

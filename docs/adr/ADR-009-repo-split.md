@@ -36,7 +36,19 @@ What survives from the original reasoning:
 
 What Kiln keeps from the SDK — as pattern, not code: the agent loop shape (model decides, SDK executes), the permission evaluation order, `PreToolUse`/`PostToolUse` hooks, session resume, and subagent context isolation. `docs/SDK.md` is the design; `kiln-agent/src/core/loop.ts` is the implementation.
 
-Python is no longer under consideration for any layer. Hermes integration, if it ever happens, is a separate consumer of the same HTTP API, not a shared runtime.
+**Amended 2026-12-31.** Wayne revised the intended language direction. The running code is unchanged: web stays TypeScript / Next.js / Tailwind; kiln-core stays Bun + Hono; kiln-agent stays Node 22 TypeScript. The later intended stack is:
+
+| Layer | Core piece | Language | Framework / tools |
+|---|---|---|---|
+| Visual control UI | Task tree, live logs, HITL approval, live preview | TypeScript | Next.js (React) + Tailwind CSS |
+| Control plane | API gateway and planner (`kiln-api` / planner) | Python | FastAPI + Pydantic v2 |
+| Execution plane | Agent harness (`kiln-harness` / worker) | Python | Pure Python + ARQ / Redis |
+| LLM gateway | Unified model proxy and billing | Python, or an existing tool | LiteLLM Proxy, or FastAPI |
+| Sandbox plane | Isolated workshop and packager | Shell / Dockerfile + Go or Python | Docker / MicroVM (Firecracker) |
+
+That rewrite is not this ADR's current runtime. Until it lands, the TypeScript split above is what runs.
+
+The 2026-12-28 note that "Python is no longer under consideration for any layer" is superseded as a future direction. It still describes the code that exists today.
 
 ## Decision 3 — Three repos, not a monorepo
 

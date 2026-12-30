@@ -7,8 +7,8 @@ import { JobDrawer } from "../../components/JobDrawer";
 import { JobsBoard } from "../../components/JobsBoard";
 import { UseCaseForm } from "../../components/UseCaseForm";
 import { CORE_URL, readError } from "../../lib/core";
-import { loadDrawer, loadRoom, sendTrainAnswer, sendTrainSteer, trainsOf } from "../../lib/factory";
-import { answerMockQuestion, mockPullRequestGraph, mockRuns, queueMockUseCase, steerMockTrain } from "../../lib/mock";
+import { loadDrawer, loadRoom, sendArchitectureDecision, sendTrainAnswer, sendTrainSteer, trainsOf } from "../../lib/factory";
+import { answerMockQuestion, decideMockArchitecture, mockPullRequestGraph, mockRuns, queueMockUseCase, steerMockTrain } from "../../lib/mock";
 import { bootSetup } from "../../lib/setup";
 import type { StoredSession } from "../../lib/session";
 import type { Project } from "@kiln/types";
@@ -126,6 +126,18 @@ export default function JobsPage() {
     await sendTrainAnswer(session, train, value, false);
   }
 
+  async function architecture(train: ControlTrain, input: { decision: "approve" | "send_back"; note?: string }) {
+    if (!session) return;
+    if (mock) {
+      decideMockArchitecture(train.id, input.decision, input.note ?? "");
+      setRoom(mockRuns(session));
+      return;
+    }
+    await sendArchitectureDecision(session, train, input, false);
+    const loaded = await loadRoom(session, false);
+    setRoom(loaded.room);
+  }
+
   async function steer(train: ControlTrain, input: { note?: string; interrupt?: boolean }) {
     if (!session) return;
     if (mock) {
@@ -157,9 +169,9 @@ export default function JobsPage() {
             projects={projects}
             mock={mock}
             variant="composer"
-            onSubmit={async ({ request, acceptanceExamples, repo }) => {
+            onSubmit={async ({ request, acceptanceExamples, repo, apiSpec }) => {
               if (mock) {
-                queueMockUseCase(session, request, acceptanceExamples, repo);
+                queueMockUseCase(session, request, acceptanceExamples, repo, apiSpec);
                 setRoom(mockRuns(session));
                 setComposer(false);
                 return;
@@ -177,6 +189,7 @@ export default function JobsPage() {
           loading={drawerLoading}
           onClose={() => setOpenId(null)}
           onAnswer={(value) => answer(openTrain, value)}
+          onArchitecture={(input) => architecture(openTrain, input)}
           onSteer={(input) => steer(openTrain, input)}
         />
       ) : null}
