@@ -16,7 +16,7 @@
 
 ---
 
-Kiln is a purpose-built **visualization and control system** for AI Software Factories.
+Kiln is a purpose-built **visualization and control system** for AI Software Factories. The product north star — a factory that takes a description plus an API spec and returns a tested, previewable product — is [docs/PRODUCT.md](./docs/PRODUCT.md). That page is not a claim of what is shipped.
 
 It combines factory-style delivery loops with **harness engineering** — the practice of constraining, guiding, and safely directing AI agents.
 
