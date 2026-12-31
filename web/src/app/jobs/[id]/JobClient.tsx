@@ -5,8 +5,8 @@ import type { ControlTrain, PullRequestGraph, RunsResponse, TrainDrawer as Train
 import { AppShell } from "../../../components/AppShell";
 import { JobDrawer } from "../../../components/JobDrawer";
 import { CORE_URL, readError } from "../../../lib/core";
-import { loadDrawer, loadRoom, sendTrainAnswer, sendTrainSteer, trainsOf } from "../../../lib/factory";
-import { answerMockQuestion, mockPullRequestGraph, mockRuns, steerMockTrain } from "../../../lib/mock";
+import { loadDrawer, loadRoom, sendArchitectureDecision, sendTrainAnswer, sendTrainSteer, trainsOf } from "../../../lib/factory";
+import { answerMockQuestion, decideMockArchitecture, mockPullRequestGraph, mockRuns, steerMockTrain } from "../../../lib/mock";
 import { bootSetup } from "../../../lib/setup";
 import type { StoredSession } from "../../../lib/session";
 
@@ -115,6 +115,18 @@ export function JobClient({ id }: { id: string }) {
     await sendTrainAnswer(session, train, value, false);
   }
 
+  async function architecture(input: { decision: "approve" | "send_back"; note?: string }) {
+    if (!session || !train) return;
+    if (mock) {
+      decideMockArchitecture(train.id, input.decision, input.note ?? "");
+      setRoom(mockRuns(session));
+      return;
+    }
+    await sendArchitectureDecision(session, train, input, false);
+    const loaded = await loadRoom(session, false);
+    setRoom(loaded.room);
+  }
+
   async function steer(input: { note?: string; interrupt?: boolean }) {
     if (!session || !train) return;
     if (mock) {
@@ -130,7 +142,7 @@ export function JobClient({ id }: { id: string }) {
   return (
     <AppShell session={session} mock={mock} title={train ? train.request : "Job"}>
       {train ? (
-        <JobDrawer train={train} drawer={drawer} loading={drawerLoading} onAnswer={answer} onSteer={steer} fullPage />
+        <JobDrawer train={train} drawer={drawer} loading={drawerLoading} onAnswer={answer} onArchitecture={architecture} onSteer={steer} fullPage />
       ) : (
         <p className="quiet-lead-meta">That job is not on this board.</p>
       )}

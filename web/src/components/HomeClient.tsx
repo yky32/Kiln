@@ -249,9 +249,9 @@ export function HomeClient() {
           projects={projects}
           mock={isMock}
           variant="composer"
-          onSubmit={async ({ request, acceptanceExamples, projectId, repo }) => {
+          onSubmit={async ({ request, acceptanceExamples, projectId, repo, apiSpec }) => {
             if (isMock) {
-              queueMockUseCase(session, request, acceptanceExamples, repo);
+              queueMockUseCase(session, request, acceptanceExamples, repo, apiSpec);
               setRoom(mockRuns(session));
               setQueuedNote("Queued. Open Jobs to watch it.");
               return;
@@ -262,7 +262,7 @@ export function HomeClient() {
                 "content-type": "application/json",
                 authorization: `Bearer ${session.token}`,
               },
-              body: JSON.stringify({ request, acceptanceExamples, projectId, repo }),
+              body: JSON.stringify({ request, acceptanceExamples, projectId, repo, apiSpec }),
             });
             if (response.status === 401) {
               clearSession();

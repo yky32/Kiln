@@ -2,7 +2,7 @@
 
 The factory starts from a signed-in person on the web app. Human merge stays on GitHub. Kiln never merges.
 
-**Sign in → land on Home → create a project and connect GitHub repos if needed → set the thinking process on Thinking → submit a use case from the Home composer → factory starts → Jobs shows the run before a PR exists → PR is linked when it opens → human merges by hand.**
+**Sign in → land on Home → create a project and connect GitHub repos if needed → set the thinking process on Thinking → submit a use case from the Home composer, with an optional API spec → factory drafts architecture, data design, and a task split → a person approves or sends the plan back → only then the builder writes code → Jobs shows the run before a PR exists → PR is linked when it opens → human merges by hand.**
 
 This slice is thin on purpose: one repo per use case, z.ai only, current kiln-agent tools. A project can connect one or more GitHub repos. Sign in with GitHub when OAuth credentials are set. Local operator sign-in remains only for local development when those credentials are missing.
 
@@ -63,13 +63,13 @@ On Project, create and name the project if the factory should build something ot
 
 > I want to build a user registration referencing an Uber-like app
 
-Acceptance examples are optional. If you leave them empty, the factory writes defaults so the builder can start.
+Acceptance examples are optional. If you leave them empty, the factory writes defaults so the builder can start. An API spec is optional: OpenAPI, Swagger, or plain notes about an existing system.
 
-The web app posts `POST /use-cases` to kiln-core with the project and, when the project has more than one repo, the target repo. Core records the use case, starts kiln-agent on that repo, and Jobs shows the run immediately.
+The web app posts `POST /use-cases` to kiln-core with the project and, when the project has more than one repo, the target repo. Core records the use case and starts kiln-agent on a planning run. The planner writes architecture, data design, and an ordered task split. It does not write product code. Jobs shows the run immediately. Inbox holds the plan until a person approves it or sends it back with a note. `POST /runs/:id/architecture-approvals` records that decision. Send-back starts planning again. Approval starts the builder.
 
 ## 3. Watch the run, then the pull request
 
-kiln-agent:
+After architecture approval, kiln-agent:
 
 1. Reads the use case from core
 2. Opens a GitHub issue for that request
@@ -94,7 +94,7 @@ Open pull request opens the GitHub pull request. Merge stays on GitHub. Kiln nev
 | `testing` | Local tests are running |
 | `opening_pr` | The job is pushing and opening the pull request |
 | `pr_open` | The pull request is linked |
-| `waiting_human` | The agent stopped because a person must decide |
+| `waiting_human` | A person must decide. Before code, that is the architecture plan. |
 | `failed` | The run stopped; the board shows the error |
 
 | Board status | Meaning |

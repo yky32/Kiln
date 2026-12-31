@@ -11,6 +11,7 @@ export function JobDrawer({
   loading,
   onClose,
   onAnswer,
+  onArchitecture,
   onSteer,
   fullPage = false,
 }: {
@@ -19,6 +20,7 @@ export function JobDrawer({
   loading: boolean;
   onClose?: () => void;
   onAnswer: (answer: string) => Promise<void>;
+  onArchitecture?: (input: { decision: "approve" | "send_back"; note?: string }) => Promise<void>;
   onSteer: (input: { note?: string; interrupt?: boolean }) => Promise<void>;
   fullPage?: boolean;
 }) {
@@ -103,12 +105,16 @@ export function JobDrawer({
         <a href={train.prUrl} target="_blank" rel="noreferrer" className="btn-navy mt-3 inline-flex px-3 py-2 text-sm">
           Open pull request
         </a>
+      ) : train.architectureStatus === "proposed" ? (
+        <p className="quiet-pr-pending mt-3">Architecture plan waiting</p>
       ) : (
         <p className="quiet-pr-pending mt-3">PR pending</p>
       )}
-      <p className="quiet-merge-note">Open the pull request, then merge on GitHub.</p>
+      {train.prUrl ? <p className="quiet-merge-note">Open the pull request, then merge on GitHub.</p> : null}
 
-      {train.waitingOnYou || train.humanQuestion ? <NeedsYou train={train} onAnswer={onAnswer} compact /> : null}
+      {train.waitingOnYou || train.humanQuestion || train.architectureStatus === "proposed" ? (
+        <NeedsYou key={train.id} train={train} onAnswer={onAnswer} onArchitecture={onArchitecture} compact />
+      ) : null}
 
       {canSteer(train) ? (
         <form onSubmit={steer} className="quiet-steer">
